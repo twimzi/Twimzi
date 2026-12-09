@@ -233,7 +233,6 @@ class _EditorialDetailPage extends StatelessWidget {
         Text(_hubDate(item['published_at']), style: Theme.of(context).textTheme.labelSmall),
         const SizedBox(height: 16),
         SelectableText((item['content'] ?? item[summaryKey] ?? '').toString()),
-        if ((item['source_url'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () {}, icon: const Icon(Icons.open_in_new), label: const Text('Source link')),
       ])),
     );
   }
