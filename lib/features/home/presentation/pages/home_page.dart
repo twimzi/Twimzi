@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
-import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
@@ -176,7 +175,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
       1 => const SearchPage(),
-      3 => const ChatPage(),
+      3 => const _CommunityFeedPage(),
       4 => const BusinessPage(),
       _ => _homeTab(),
     };
@@ -525,6 +524,51 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _CommunityFeedPage extends ConsumerWidget {
+  const _CommunityFeedPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(_homePostsProvider);
+    return Scaffold(
+      backgroundColor: TwimziColors.background,
+      appBar: AppBar(title: const Text('Community')),
+      body: feed.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(_homePostsProvider),
+            child: const Text('Retry loading community posts'),
+          ),
+        ),
+        data: (items) => items.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Text(
+                    'No community posts yet. Business updates will appear here when published.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: () async => ref.invalidate(_homePostsProvider),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) => _HomePostCard(
+                    post: items[index],
+                    onTap: () {},
+                  ),
+                ),
+              ),
       ),
     );
   }
