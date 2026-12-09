@@ -1244,6 +1244,7 @@ class _HomePostCard extends StatelessWidget {
         ],
       ]),
     ),
+    ),
   );
 }
 
