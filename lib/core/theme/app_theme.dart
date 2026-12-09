@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 import 'app_radius.dart';
-import 'app_typography.dart';
 
 class TwimziTheme {
   const TwimziTheme._();
@@ -14,23 +14,17 @@ class TwimziTheme {
       seedColor: TwimziColors.primary,
       brightness: Brightness.light,
     ),
-    textTheme: TextTheme(
-      displayLarge: TwimziTypography.displayLarge,
-      displayMedium: TwimziTypography.displayMedium,
-      headlineLarge: TwimziTypography.headlineLarge,
-      headlineMedium: TwimziTypography.headlineMedium,
-      titleLarge: TwimziTypography.titleLarge,
-      titleMedium: TwimziTypography.titleMedium,
-      bodyLarge: TwimziTypography.bodyLarge,
-      bodyMedium: TwimziTypography.bodyMedium,
-      labelLarge: TwimziTypography.labelLarge,
-    ),
+    textTheme: GoogleFonts.poppinsTextTheme(),
     appBarTheme: AppBarTheme(
       backgroundColor: TwimziColors.background,
       foregroundColor: TwimziColors.textPrimary,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: TwimziTypography.titleLarge,
+      titleTextStyle: GoogleFonts.poppins(
+        fontSize: 19,
+        fontWeight: FontWeight.w600,
+        color: TwimziColors.textPrimary,
+      ),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -65,7 +59,10 @@ class TwimziTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TwimziRadius.md),
         ),
-        textStyle: TwimziTypography.labelLarge,
+        textStyle: GoogleFonts.poppins(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
