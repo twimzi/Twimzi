@@ -11,7 +11,6 @@ import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../product/data/models/product_model.dart';
-import '../../../product/presentation/providers/product_provider.dart';
 import '../../../posts/data/models/post_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
@@ -1205,16 +1204,19 @@ class _HomeProductCard extends StatelessWidget {
 }
 
 class _HomePostCard extends StatelessWidget {
-  const _HomePostCard({required this.post});
+  const _HomePostCard({required this.post, this.onTap});
   final PostModel post;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 10),
     clipBehavior: Clip.antiAlias,
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const CircleAvatar(radius: 16, backgroundColor: Color(0xFFE1F3F0),
             child: Icon(Icons.storefront_rounded, size: 17, color: TwimziColors.primary)),
