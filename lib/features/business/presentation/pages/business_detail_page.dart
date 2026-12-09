@@ -1,127 +1,115 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class BusinessDetailPage extends StatelessWidget {
-  const BusinessDetailPage({super.key});
+import '../../../../core/theme/app_colors.dart';
+import '../providers/business_provider.dart';
+
+class BusinessDetailPage extends ConsumerWidget {
+  const BusinessDetailPage({super.key, required this.businessId});
+  final String businessId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final business = ref.watch(businessProvider(businessId));
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
+      backgroundColor: TwimziColors.background,
+      body: business.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.store_mall_directory_outlined, size: 48),
+            const SizedBox(height: 12),
+            const Text('This business could not be opened.'),
+            TextButton(onPressed: () => ref.invalidate(businessProvider(businessId)),
+              child: const Text('Try again')),
+          ]),
+        ),
+        data: (item) => CustomScrollView(slivers: [
           SliverAppBar(
-            expandedHeight: 220,
+            expandedHeight: 210,
             pinned: true,
+            backgroundColor: TwimziColors.primary,
+            foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
-              title: const Text('ABC Electronics'),
+              title: Text(item.businessName, maxLines: 1, overflow: TextOverflow.ellipsis),
               background: Container(
-                color: Colors.blueGrey.shade300,
-                child: const Center(
-                  child: Icon(
-                    Icons.store,
-                    size: 90,
-                    color: Colors.white,
-                  ),
-                ),
+                decoration: const BoxDecoration(gradient: LinearGradient(
+                  colors: [TwimziColors.primary, TwimziColors.primaryDark],
+                  begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                child: const Center(child: Icon(Icons.storefront_rounded,
+                  size: 76, color: Colors.white70)),
               ),
             ),
           ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Electronics Store',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  const Row(
-                    children: [
-                      Icon(Icons.location_on, color: Colors.red),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Model Town, Ludhiana',
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  const Row(
-                    children: [
-                      Icon(Icons.star, color: Colors.amber),
-                      SizedBox(width: 6),
-                      Text('4.8'),
-                      SizedBox(width: 12),
-                      Text('(245 Reviews)'),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  const Text(
-                    'About',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  const Text(
-                    'ABC Electronics is one of the leading electronics retailers in Ludhiana offering TVs, ACs, Refrigerators, Washing Machines and more.',
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.call),
-                          label: const Text('Call'),
-                        ),
-                      ),
-
-                      const SizedBox(width: 12),
-
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.chat),
-                          label: const Text('Chat'),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.map),
-                      label: const Text('Directions'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(item.businessType,
+                  style: Theme.of(context).textTheme.titleMedium)),
+                if (item.verificationStatus.toLowerCase() == 'verified')
+                  const Icon(Icons.verified_rounded, color: TwimziColors.primary),
+              ]),
+              if ((item.handle ?? '').isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('@${item.handle}', style: Theme.of(context).textTheme.bodyMedium),
+              ],
+              const SizedBox(height: 18),
+              Row(children: [
+                const Icon(Icons.star_rounded, color: TwimziColors.accent),
+                const SizedBox(width: 6),
+                Text(item.averageRating.toStringAsFixed(1)),
+                const SizedBox(width: 8),
+                Text('${item.totalReviews} reviews',
+                  style: Theme.of(context).textTheme.bodyMedium),
+              ]),
+              const SizedBox(height: 26),
+              Text('About this business', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text((item.description ?? '').trim().isEmpty
+                ? 'No business description has been added yet.' : item.description!,
+                style: Theme.of(context).textTheme.bodyLarge),
+              const SizedBox(height: 24),
+              if ((item.email ?? '').isNotEmpty || (item.phone ?? '').isNotEmpty ||
+                  (item.website ?? '').isNotEmpty) ...[
+                Text('Contact', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 10),
+                if ((item.phone ?? '').isNotEmpty)
+                  _ContactRow(icon: Icons.call_outlined, label: item.phone!,
+                    onTap: () => launchUrl(Uri(scheme: 'tel', path: item.phone))),
+                if ((item.email ?? '').isNotEmpty)
+                  _ContactRow(icon: Icons.email_outlined, label: item.email!,
+                    onTap: () => launchUrl(Uri(scheme: 'mailto', path: item.email))),
+                if ((item.website ?? '').isNotEmpty)
+                  _ContactRow(icon: Icons.language_rounded, label: item.website!,
+                    onTap: () {
+                      final raw = item.website!.startsWith('http') ? item.website! : 'https://${item.website}';
+                      launchUrl(Uri.parse(raw), mode: LaunchMode.externalApplication);
+                    }),
+              ],
+            ]),
+          )),
+        ]),
       ),
     );
   }
+}
+
+class _ContactRow extends StatelessWidget {
+  const _ContactRow({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      leading: Icon(icon, color: TwimziColors.primary),
+      title: Text(label),
+      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+      onTap: onTap,
+    ),
+  );
 }
