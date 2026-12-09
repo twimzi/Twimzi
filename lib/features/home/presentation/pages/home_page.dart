@@ -17,6 +17,7 @@ import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../profile/presentation/pages/change_password_page.dart';
+import 'twimzi_hub_pages.dart';
 
 final _homeCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -122,14 +123,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                   subtitle: 'Open products for one of your businesses',
                   onTap: () => _openBusinessProducts(sheetContext)),
                 _MenuItem(icon: Icons.handyman_outlined, title: 'Services',
-                  subtitle: 'Service management is not fully connected yet',
-                  enabled: false),
-                _MenuItem(icon: Icons.newspaper_outlined, title: 'News',
-                  subtitle: 'Mobile news module is not available yet',
-                  enabled: false),
+                  subtitle: 'View services published by your businesses',
+                  onTap: () => _menuPush(sheetContext, const HubServicesPage())),
+                _MenuItem(icon: Icons.newspaper_outlined, title: 'Business News',
+                  subtitle: 'Read published business news from Twimzi',
+                  onTap: () => _menuPush(sheetContext, const HubNewsPage())),
                 _MenuItem(icon: Icons.article_outlined, title: 'Blogs',
-                  subtitle: 'Mobile blog module is not available yet',
-                  enabled: false),
+                  subtitle: 'Read published articles from Twimzi',
+                  onTap: () => _menuPush(sheetContext, const HubBlogsPage())),
               ]),
               _MenuSection(title: 'ACCOUNT & SETTINGS', children: [
                 _MenuItem(icon: Icons.person_outline_rounded, title: 'My profile',
@@ -138,9 +139,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                   onTap: () => _menuPush(sheetContext, const EditProfilePage())),
                 _MenuItem(icon: Icons.lock_outline_rounded, title: 'Change password',
                   onTap: () => _menuPush(sheetContext, const ChangePasswordPage())),
+                _MenuItem(icon: Icons.notifications_outlined, title: 'Notifications',
+                  subtitle: 'View and manage your activity alerts',
+                  onTap: () => _menuPush(sheetContext, const HubNotificationsPage())),
                 _MenuItem(icon: Icons.settings_outlined, title: 'Settings',
-                  subtitle: 'Account settings are available above; app settings need implementation',
-                  enabled: false),
+                  subtitle: 'Notification and privacy preferences',
+                  onTap: () => _menuPush(sheetContext, const HubSettingsPage())),
               ]),
             ],
           ),
@@ -332,8 +336,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: _openMenu,
             onCreate: _showCreateSheet,
-            onNotifications: () => _showMessage(
-              'Your notifications will appear here when notification support is connected.',
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HubNotificationsPage()),
             ),
             profilePhoto: profile.valueOrNull?.profilePhotoUrl,
             onProfile: () => Navigator.of(context).push(
