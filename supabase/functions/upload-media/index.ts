@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
       const uploadResponse = await aws.fetch(uploadUrl, {
         method: "PUT",
         headers: { "Content-Type": mimeType, "Content-Length": String(bytes.byteLength) },
-        body: bytes,
+        body: bytes.buffer as ArrayBuffer,
       });
       if (!uploadResponse.ok) {
         throw new Error(`Cloudflare R2 upload failed (${uploadResponse.status}).`);

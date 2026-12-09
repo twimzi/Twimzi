@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
 
 class BusinessPage extends ConsumerWidget {
@@ -10,121 +12,104 @@ class BusinessPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final businesses = ref.watch(myBusinessesProvider);
 
+    Future<void> openRegistration() async {
+      await context.push('/business/register');
+      ref.invalidate(myBusinessesProvider);
+    }
+
     return Scaffold(
+      backgroundColor: TwimziColors.background,
       appBar: AppBar(
-        title: const Text('My Businesses'),
+        title: const Text('My businesses'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh businesses',
+            onPressed: () => ref.invalidate(myBusinessesProvider),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // TODO: Navigate to Create Business Page
-        },
-        icon: const Icon(Icons.add_business),
-        label: const Text('Add Business'),
+        onPressed: openRegistration,
+        backgroundColor: TwimziColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_business_rounded),
+        label: const Text('Add business'),
       ),
       body: businesses.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        error: (error, stackTrace) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error.toString(),
-              textAlign: TextAlign.center,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_rounded, size: 44),
+            const SizedBox(height: 12),
+            const Text('Your businesses could not be loaded.'),
+            TextButton(
+              onPressed: () => ref.invalidate(myBusinessesProvider),
+              child: const Text('Try again'),
             ),
-          ),
+          ]),
         ),
         data: (items) {
           if (items.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.storefront_outlined,
-                      size: 72,
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: TwimziColors.primary.withValues(alpha: .10),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'No Businesses Yet',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Create your first business to start selling on Twimzi.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: () {
-                        // TODO: Navigate to Create Business
-                      },
-                      icon: const Icon(Icons.add_business),
-                      label: const Text(
-                        'Create Business',
-                      ),
-                    ),
-                  ],
-                ),
+                    child: const Icon(Icons.storefront_rounded,
+                      size: 48, color: TwimziColors.primary),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Build your business presence',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Create a profile so customers can discover and contact your business.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: openRegistration,
+                    icon: const Icon(Icons.add_business_rounded),
+                    label: const Text('Create business profile')),
+                ]),
               ),
             );
           }
 
           return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(myBusinessesProvider);
-            },
+            onRefresh: () async => ref.invalidate(myBusinessesProvider),
             child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               itemCount: items.length,
-              separatorBuilder: (_, _) =>
-              const SizedBox(height: 12),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final business = items[index];
-
                 return Card(
-                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 10),
                     leading: CircleAvatar(
                       radius: 26,
-                      child: Text(
-                        business.businessName
-                            .substring(0, 1)
-                            .toUpperCase(),
-                      ),
+                      backgroundColor: TwimziColors.primary.withValues(alpha: .10),
+                      foregroundColor: TwimziColors.primary,
+                      child: Text(business.businessName.isEmpty
+                        ? 'B' : business.businessName[0].toUpperCase()),
                     ),
-                    title: Text(
-                      business.businessName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          business.businessType,
-                        ),
-                        if ((business.handle ?? '')
-                            .isNotEmpty)
-                          Text(
-                            '@${business.handle}',
-                            style: const TextStyle(
-                              color: Colors.blue,
-                            ),
-                          ),
-                      ],
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                    ),
-                    onTap: () {
-                      // TODO: Business Details
-                    },
+                    title: Text(business.businessName,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text([
+                      business.businessType,
+                      if ((business.handle ?? '').isNotEmpty) '@${business.handle}',
+                    ].join(' • ')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/business/${business.id}'),
                   ),
                 );
               },
