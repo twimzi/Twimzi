@@ -11,6 +11,11 @@ import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
+import '../../../product/data/models/product_model.dart';
+import '../../../product/presentation/providers/product_provider.dart';
+import '../../../posts/data/models/post_model.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../favorites/presentation/pages/favorites_page.dart';
 
 final _homeCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -45,6 +50,31 @@ final _homeOffersProvider =
   return (response as List).cast<Map<String, dynamic>>();
 });
 
+
+final _homeProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('products')
+      .select()
+      .eq('is_active', true)
+      .isFilter('deleted_at', null)
+      .order('is_featured', ascending: false)
+      .order('created_at', ascending: false)
+      .limit(10);
+  return (rows as List).cast<Map<String, dynamic>>()
+      .map(ProductModel.fromJson).toList(growable: false);
+});
+
+final _homePostsProvider = FutureProvider<List<PostModel>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('posts')
+      .select()
+      .eq('is_active', true)
+      .order('created_at', ascending: false)
+      .limit(6);
+  return (rows as List).cast<Map<String, dynamic>>()
+      .map(PostModel.fromJson).toList(growable: false);
+});
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -68,10 +98,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     ref.invalidate(businessesProvider);
     ref.invalidate(_homeCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
+    ref.invalidate(_homeProductsProvider);
+    ref.invalidate(_homePostsProvider);
     await Future.wait([
       ref.read(businessesProvider.future),
       ref.read(_homeCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
+      ref.read(_homeProductsProvider.future),
+      ref.read(_homePostsProvider.future),
     ]);
   }
 
@@ -207,6 +241,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     final businesses = ref.watch(businessesProvider);
     final categories = ref.watch(_homeCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
+    final products = ref.watch(_homeProductsProvider);
+    final posts = ref.watch(_homePostsProvider);
+    final profile = ref.watch(profileProvider);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -220,6 +257,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             onNotifications: () => _showMessage(
               'Your notifications will appear here when notification support is connected.',
             ),
+            profilePhoto: profile.valueOrNull?.profilePhotoUrl,
             onProfile: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const ProfilePage(),
@@ -265,6 +303,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ));
               } else if (item == 'Community') {
                 setState(() => _currentIndex = 3);
+              } else if (item == 'Saved') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const FavoritesPage(),
+                ));
               } else {
                 setState(() => _currentIndex = 1);
               }
@@ -301,6 +343,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                           _OfferHighlight(offer: items[index]),
                     ),
                   ),
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
+            title: 'Offers for You',
+            action: 'See all',
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const OffersPage()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          offers.when(
+            loading: () => const _LoadingStrip(height: 112),
+            error: (error, stack) => _InlineState(
+              message: 'Offers could not be loaded.',
+              onRetry: () => ref.invalidate(_homeOffersProvider),
+            ),
+            data: (items) {
+              final selected = items.where((item) => item['is_featured'] != true).take(5).toList();
+              if (selected.isEmpty) {
+                return const _EmptyStrip(
+                  icon: Icons.redeem_outlined,
+                  title: 'Offers for you will appear here',
+                  subtitle: 'Discover more public offers from local businesses.',
+                );
+              }
+              return SizedBox(
+                height: 112,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: selected.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, index) => _OfferForYouCard(offer: selected[index]),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 24),
           _SectionHeading(
@@ -371,6 +448,39 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           const SizedBox(height: 24),
           _SectionHeading(
+            title: 'Trending Products',
+            action: 'Explore',
+            onAction: () => setState(() => _currentIndex = 1),
+          ),
+          const SizedBox(height: 12),
+          products.when(
+            loading: () => const _LoadingStrip(height: 190),
+            error: (error, stack) => _InlineState(
+              message: 'Products could not be loaded.',
+              onRetry: () => ref.invalidate(_homeProductsProvider),
+            ),
+            data: (items) {
+              final active = items.where((item) => item.isActive && item.deletedAt == null).toList();
+              if (active.isEmpty) {
+                return const _EmptyStrip(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'No products to show yet',
+                  subtitle: 'Products published by businesses will appear here.',
+                );
+              }
+              return SizedBox(
+                height: 190,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: active.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, index) => _HomeProductCard(product: active[index]),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
             title: 'Recommended for you',
             action: 'See all',
             onAction: () => setState(() => _currentIndex = 1),
@@ -393,13 +503,26 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           const SizedBox(height: 24),
           _SectionHeading(
-            title: 'Your community',
-            action: 'Open feed',
+            title: 'Latest Community Posts',
+            action: 'Open community',
             onAction: () => setState(() => _currentIndex = 3),
           ),
           const SizedBox(height: 10),
-          _CommunityPrompt(
-            onTap: () => setState(() => _currentIndex = 3),
+          posts.when(
+            loading: () => const _LoadingStrip(height: 120),
+            error: (error, stack) => _InlineState(
+              message: 'Community posts could not be loaded.',
+              onRetry: () => ref.invalidate(_homePostsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.forum_outlined,
+                    title: 'No community posts yet',
+                    subtitle: 'Business updates will appear here when published.',
+                  )
+                : Column(
+                    children: items.take(4).map((post) => _HomePostCard(post: post)).toList(),
+                  ),
           ),
         ],
       ),
@@ -419,6 +542,7 @@ class _HomeHeader extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onNotifications;
   final VoidCallback onProfile;
+  final String? profilePhoto;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -455,11 +579,16 @@ class _HomeHeader extends StatelessWidget {
           InkWell(
             onTap: onProfile,
             customBorder: const CircleBorder(),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 17,
-              backgroundColor: Color(0xFFE1F3F0),
-              child: Icon(Icons.person_outline_rounded,
-                  color: TwimziColors.primary, size: 20),
+              backgroundColor: const Color(0xFFE1F3F0),
+              backgroundImage: profilePhoto != null && profilePhoto!.isNotEmpty
+                  ? NetworkImage(profilePhoto!)
+                  : null,
+              child: profilePhoto == null || profilePhoto!.isEmpty
+                  ? const Icon(Icons.person_outline_rounded,
+                      color: TwimziColors.primary, size: 20)
+                  : null,
             ),
           ),
           const SizedBox(width: 4),
@@ -813,4 +942,137 @@ class _CreateAction extends StatelessWidget {
         subtitle: Text(subtitle),
         onTap: onTap,
       );
+}
+
+
+class _OfferForYouCard extends StatelessWidget {
+  const _OfferForYouCard({required this.offer});
+  final Map<String, dynamic> offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = (offer['discount_value'] as num?)?.toDouble() ?? 0;
+    final type = offer['discount_type']?.toString();
+    final discount = amount <= 0 ? 'DEAL' : type == 'percentage'
+        ? '${amount.toStringAsFixed(0)}%' : '₹${amount.toStringAsFixed(0)}';
+    return SizedBox(
+      width: 224,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(children: [
+            Container(
+              width: 52, height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1E8),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Text(discount, style: const TextStyle(
+                color: TwimziColors.accent, fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(offer['title']?.toString() ?? 'Offer',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 5),
+                const Text('View offer', style: TextStyle(
+                  color: TwimziColors.primary, fontSize: 12, fontWeight: FontWeight.w700)),
+              ],
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeProductCard extends StatelessWidget {
+  const _HomeProductCard({required this.product});
+  final ProductModel product;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 150,
+    child: Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Container(
+          width: double.infinity,
+          color: const Color(0xFFF1F5F9),
+          child: product.thumbnailUrl != null && product.thumbnailUrl!.isNotEmpty
+            ? Image.network(product.thumbnailUrl!, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Icon(Icons.inventory_2_outlined, size: 34))
+            : const Icon(Icons.inventory_2_outlined, size: 34, color: TwimziColors.textHint),
+        )),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(product.productName, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(product.sellingPrice > 0
+              ? '₹${product.sellingPrice.toStringAsFixed(0)}' : 'Contact for price',
+              style: const TextStyle(color: TwimziColors.primary, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ]),
+    ),
+  );
+}
+
+class _HomePostCard extends StatelessWidget {
+  const _HomePostCard({required this.post});
+  final PostModel post;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const CircleAvatar(radius: 16, backgroundColor: Color(0xFFE1F3F0),
+            child: Icon(Icons.storefront_rounded, size: 17, color: TwimziColors.primary)),
+          const SizedBox(width: 9),
+          const Expanded(child: Text('Business update', style: TextStyle(fontWeight: FontWeight.w800))),
+          Text(_homeTimeAgo(post.createdAt),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: TwimziColors.textSecondary)),
+        ]),
+        if (post.title.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(post.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+        ],
+        if (post.description.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(post.description, maxLines: 3, overflow: TextOverflow.ellipsis),
+        ],
+        if (post.images.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          ClipRRect(borderRadius: BorderRadius.circular(12),
+            child: AspectRatio(aspectRatio: 16 / 9,
+              child: Image.network(post.images.first, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const ColoredBox(
+                  color: Color(0xFFF1F5F9), child: Icon(Icons.image_not_supported_outlined)))),
+          ),
+        ],
+      ]),
+    ),
+  );
+}
+
+String _homeTimeAgo(DateTime date) {
+  final d = DateTime.now().difference(date);
+  if (d.inMinutes < 1) return 'Just now';
+  if (d.inHours < 1) return '${d.inMinutes}m ago';
+  if (d.inDays < 1) return '${d.inHours}h ago';
+  if (d.inDays < 7) return '${d.inDays}d ago';
+  return '${date.day}/${date.month}/${date.year}';
 }
