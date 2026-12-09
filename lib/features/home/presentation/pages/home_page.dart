@@ -12,7 +12,6 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../search/presentation/providers/search_provider.dart';
 import '../../../product/data/models/product_model.dart';
-import '../../../posts/data/models/post_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
@@ -1463,6 +1462,15 @@ class _HomeStoryViewerState extends State<_HomeStoryViewer> {
           Image.network(url, fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => const Center(
               child: Icon(Icons.broken_image_outlined, color: Colors.white))),
+          Positioned.fill(child: Row(children: [
+            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
+              onTap: () => setState(() => _index = (_index - 1).clamp(0, widget.stories.length - 1)))),
+            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
+              onTap: () {
+                if (_index < widget.stories.length - 1) setState(() => _index++);
+                else Navigator.pop(context);
+              })),
+          ])),
           Positioned(top: 12, left: 12, right: 12,
             child: Row(children: [
               Expanded(child: Text(widget.businessName,
@@ -1474,15 +1482,6 @@ class _HomeStoryViewerState extends State<_HomeStoryViewer> {
             Positioned(bottom: 18, left: 16, right: 16,
               child: Text(story['caption'].toString(),
                 style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600))),
-          Positioned.fill(child: Row(children: [
-            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
-              onTap: () => setState(() => _index = (_index - 1).clamp(0, widget.stories.length - 1)))),
-            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
-              onTap: () {
-                if (_index < widget.stories.length - 1) setState(() => _index++);
-                else Navigator.pop(context);
-              })),
-          ])),
         ]),
       ),
     );
