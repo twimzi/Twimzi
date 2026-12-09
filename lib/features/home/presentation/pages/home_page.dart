@@ -21,6 +21,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const int _chatTabIndex = 3;
+
   int _currentIndex = 0;
 
   late final List<Widget> _pages = [
@@ -30,6 +32,12 @@ class _HomePageState extends State<HomePage> {
     const ChatPage(),
     const ProfilePage(),
   ];
+
+  void _openChats() {
+    setState(() {
+      _currentIndex = _chatTabIndex;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,8 @@ class _HomePageState extends State<HomePage> {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        tooltip: 'Open chats',
+        onPressed: _openChats,
         child: const Icon(Icons.chat),
       ),
       body: SafeArea(
