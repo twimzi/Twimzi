@@ -54,6 +54,7 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   int _currentIndex = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   void _selectTab(int index) {
     if (index == 2) {
@@ -92,17 +93,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                 icon: Icons.post_add_rounded,
                 title: 'Create a post',
                 subtitle: 'Share an update with your community',
-                onTap: () => _showUnavailable(
-                  'Post creation is not connected to this navigation yet.',
-                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showMessage('Post creation is not connected to this navigation yet.');
+                },
               ),
               _CreateAction(
                 icon: Icons.add_a_photo_outlined,
                 title: 'Add a story',
                 subtitle: 'Share a 24-hour business story',
-                onTap: () => _showUnavailable(
-                  'Story creation is not connected to this navigation yet.',
-                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showMessage('Story creation is not connected to this navigation yet.');
+                },
               ),
               _CreateAction(
                 icon: Icons.inventory_2_outlined,
@@ -129,8 +132,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _showUnavailable(String message) {
-    Navigator.pop(context);
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -146,7 +148,26 @@ class _HomePageState extends ConsumerState<HomePage> {
     };
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: TwimziColors.background,
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const DrawerHeader(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Text('Twimzi', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: TwimziColors.primary)),
+                ),
+              ),
+              ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
+              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
+              ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
+            ],
+          ),
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: _selectTab,
@@ -194,9 +215,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
         children: [
           _HomeHeader(
-            onMenu: () => Scaffold.of(context).openDrawer(),
+            onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
-            onNotifications: () => _showUnavailable(
+            onNotifications: () => _showMessage(
               'Your notifications will appear here when notification support is connected.',
             ),
             onProfile: () => Navigator.of(context).push(
