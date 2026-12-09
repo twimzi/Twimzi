@@ -76,7 +76,7 @@ class BusinessRepository {
         .from('businesses')
         .select()
         .eq(
-      'handle',
+      'public_handle',
       handle,
     )
         .maybeSingle();
@@ -95,7 +95,7 @@ class BusinessRepository {
         .from('businesses')
         .select('id')
         .eq(
-      'handle',
+      'public_handle',
       handle,
     )
         .maybeSingle();
@@ -116,7 +116,7 @@ class BusinessRepository {
         .or(
       'business_name.ilike.%$keyword%,'
           'legal_name.ilike.%$keyword%,'
-          'handle.ilike.%$keyword%',
+          'public_handle.ilike.%$keyword%',
     )
         .order('business_name');
 
@@ -155,7 +155,7 @@ class BusinessRepository {
       '-',
     );
 
-    final handle = slug;
+    final handle = (request.handle?.trim().isNotEmpty == true ? request.handle!.trim() : slug).toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]+'), '-').replaceAll(RegExp(r'-+'), '-');
 
     final response = await _client
         .from('businesses')
@@ -165,9 +165,9 @@ class BusinessRepository {
       'business_name': request.businessName,
       'legal_name': request.businessName,
       'slug': slug,
-      'handle': handle,
+      'public_handle': handle,
       'share_url':
-      'https://twimzi.com/@$handle',
+      'https://www.twimzi.com/@$handle',
       'description': request.description,
       'business_type': request.businessType,
       'email': request.email,
@@ -178,7 +178,25 @@ class BusinessRepository {
         .select('id')
         .single();
 
-    return response['id'] as String;
+    final businessId = response['id'] as String;
+    await _client.from('business_branches').insert({
+      'business_id': businessId,
+      'branch_code': 'MAIN-${DateTime.now().millisecondsSinceEpoch}',
+      'branch_name': 'Head Office',
+      'branch_type': 'Main Branch',
+      'phone': request.phone,
+      'whatsapp_number': request.whatsapp,
+      'address_line_1': request.address,
+      'city': request.city,
+      'state': request.state,
+      'country': request.country.isEmpty ? 'India' : request.country,
+      'postal_code': request.postalCode.isEmpty ? null : request.postalCode,
+      'is_head_office': true,
+      'created_by': user.id,
+      'updated_by': user.id,
+    });
+
+    return businessId;
   }
 
   // ---------------------------------------------------------------------------
@@ -206,9 +224,9 @@ class BusinessRepository {
     await _client
         .from('businesses')
         .update({
-      'handle': handle,
+      'public_handle': handle,
       'share_url':
-      'https://twimzi.com/@$handle',
+      'https://www.twimzi.com/@$handle',
     })
         .eq(
       'id',
