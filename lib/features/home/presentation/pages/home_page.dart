@@ -15,6 +15,9 @@ import '../../../product/presentation/providers/product_provider.dart';
 import '../../../posts/data/models/post_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
+import '../../../product/presentation/pages/product_list_page.dart';
+import '../../../profile/presentation/pages/edit_profile_page.dart';
+import '../../../profile/presentation/pages/change_password_page.dart';
 
 final _homeCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -85,12 +88,112 @@ class _HomePageState extends ConsumerState<HomePage> {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  void _selectTab(int index) {
-    if (index == 2) {
-      _showCreateSheet();
+  void _selectTab(int index) => setState(() => _currentIndex = index);
+
+  void _openMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .78,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            children: [
+              Text('Explore Twimzi',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800)),
+              const SizedBox(height: 14),
+              _MenuSection(title: 'DISCOVER', children: [
+                _MenuItem(icon: Icons.search_rounded, title: 'Search everything',
+                  subtitle: 'Businesses, products and services',
+                  onTap: () => _menuNavigate(sheetContext, 1)),
+                _MenuItem(icon: Icons.local_offer_outlined, title: 'Offers',
+                  onTap: () => _menuPush(sheetContext, const OffersPage())),
+                _MenuItem(icon: Icons.bookmark_border_rounded, title: 'Saved',
+                  onTap: () => _menuPush(sheetContext, const FavoritesPage())),
+                _MenuItem(icon: Icons.forum_outlined, title: 'Community',
+                  onTap: () => _menuNavigate(sheetContext, 2)),
+              ]),
+              _MenuSection(title: 'MY WORKSPACE', children: [
+                _MenuItem(icon: Icons.storefront_outlined, title: 'My businesses',
+                  onTap: () => _menuNavigate(sheetContext, 3)),
+                _MenuItem(icon: Icons.inventory_2_outlined, title: 'Manage products',
+                  subtitle: 'Open products for one of your businesses',
+                  onTap: () => _openBusinessProducts(sheetContext)),
+                _MenuItem(icon: Icons.handyman_outlined, title: 'Services',
+                  subtitle: 'Service management is not fully connected yet',
+                  enabled: false),
+                _MenuItem(icon: Icons.newspaper_outlined, title: 'News',
+                  subtitle: 'Mobile news module is not available yet',
+                  enabled: false),
+                _MenuItem(icon: Icons.article_outlined, title: 'Blogs',
+                  subtitle: 'Mobile blog module is not available yet',
+                  enabled: false),
+              ]),
+              _MenuSection(title: 'ACCOUNT & SETTINGS', children: [
+                _MenuItem(icon: Icons.person_outline_rounded, title: 'My profile',
+                  onTap: () => _menuPush(sheetContext, const ProfilePage())),
+                _MenuItem(icon: Icons.edit_outlined, title: 'Edit profile',
+                  onTap: () => _menuPush(sheetContext, const EditProfilePage())),
+                _MenuItem(icon: Icons.lock_outline_rounded, title: 'Change password',
+                  onTap: () => _menuPush(sheetContext, const ChangePasswordPage())),
+                _MenuItem(icon: Icons.settings_outlined, title: 'Settings',
+                  subtitle: 'Account settings are available above; app settings need implementation',
+                  enabled: false),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _menuNavigate(BuildContext sheetContext, int tab) {
+    Navigator.pop(sheetContext);
+    setState(() => _currentIndex = tab);
+  }
+
+  void _menuPush<T extends Widget>(BuildContext sheetContext, T page) {
+    Navigator.pop(sheetContext);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => page,
+    ));
+  }
+
+  Future<void> _openBusinessProducts(BuildContext sheetContext) async {
+    Navigator.pop(sheetContext);
+    final businesses = await ref.read(myBusinessesProvider.future);
+    if (!mounted) return;
+    if (businesses.isEmpty) {
+      setState(() => _currentIndex = 3);
+      _showMessage('Add a business first to manage its products.');
       return;
     }
-    setState(() => _currentIndex = index);
+    final selected = businesses.length == 1
+        ? businesses.first
+        : await showModalBottomSheet<dynamic>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(title: Text('Choose a business')),
+                  ...businesses.map((business) => ListTile(
+                    leading: const Icon(Icons.storefront_outlined),
+                    title: Text(business.businessName),
+                    onTap: () => Navigator.pop(context, business),
+                  )),
+                ],
+              ),
+            ),
+          );
+    if (!mounted || selected == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ProductListPage(businessId: selected.id),
+    ));
   }
 
   Future<void> _refresh() async {
@@ -175,32 +278,14 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
       1 => const SearchPage(),
-      3 => const _CommunityFeedPage(),
-      4 => const BusinessPage(),
+      2 => const _CommunityFeedPage(),
+      3 => const BusinessPage(),
       _ => _homeTab(),
     };
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: TwimziColors.background,
-      drawer: Drawer(
-        child: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              const DrawerHeader(
-                child: Align(
-                  alignment: Alignment.bottomLeft,
-                  child: Text('Twimzi', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: TwimziColors.primary)),
-                ),
-              ),
-              ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
-              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
-              ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
-            ],
-          ),
-        ),
-      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: _selectTab,
@@ -214,11 +299,6 @@ class _HomePageState extends ConsumerState<HomePage> {
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore_rounded),
             label: 'Discover',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline_rounded),
-            selectedIcon: Icon(Icons.add_circle_rounded),
-            label: 'Create',
           ),
           NavigationDestination(
             icon: Icon(Icons.forum_outlined),
@@ -251,7 +331,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
         children: [
           _HomeHeader(
-            onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+            onMenu: _openMenu,
             onCreate: _showCreateSheet,
             onNotifications: () => _showMessage(
               'Your notifications will appear here when notification support is connected.',
@@ -574,12 +654,65 @@ class _CommunityFeedPage extends ConsumerWidget {
   }
 }
 
+
+class _MenuSection extends StatelessWidget {
+  const _MenuSection({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 18),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 12, bottom: 7),
+        child: Text(title, style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: TwimziColors.textSecondary, fontWeight: FontWeight.w800,
+          letterSpacing: 1.1)),
+      ),
+      Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: children),
+      ),
+    ]),
+  );
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.enabled = true,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    enabled: enabled,
+    leading: Icon(icon, color: enabled ? TwimziColors.primary : TwimziColors.textHint),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: subtitle == null ? null : Text(subtitle!),
+    trailing: enabled
+      ? const Icon(Icons.chevron_right_rounded, size: 20)
+      : const Text('Soon', style: TextStyle(fontSize: 11, color: TwimziColors.textHint)),
+    onTap: enabled ? onTap : null,
+  );
+}
+
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.onMenu,
     required this.onCreate,
     required this.onNotifications,
     required this.onProfile,
+    required this.profilePhoto,
   });
 
   final VoidCallback onMenu;
@@ -592,9 +725,9 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           IconButton(
-            tooltip: 'Menu',
+            tooltip: 'More options',
             onPressed: onMenu,
-            icon: const Icon(Icons.menu_rounded),
+            icon: const Icon(Icons.more_vert_rounded),
           ),
           Expanded(
             child: Image.asset(
