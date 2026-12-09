@@ -67,15 +67,70 @@ final _homeProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
       .map(ProductModel.fromJson).toList(growable: false);
 });
 
-final _homePostsProvider = FutureProvider<List<PostModel>>((ref) async {
-  final rows = await Supabase.instance.client
-      .from('posts')
-      .select()
-      .eq('is_active', true)
-      .order('created_at', ascending: false)
-      .limit(6);
-  return (rows as List).cast<Map<String, dynamic>>()
-      .map(PostModel.fromJson).toList(growable: false);
+final _homePostsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final client = Supabase.instance.client;
+  final businessRows = await client.rpc('get_public_businesses', params: {
+    'p_search': null, 'p_limit': 24, 'p_offset': 0,
+  });
+  final businesses = (businessRows as List).cast<Map<String, dynamic>>();
+  final results = await Future.wait(businesses.map((business) async {
+    final rows = await client.rpc('get_public_business_posts', params: {
+      'p_business_id': business['id'], 'p_limit': 8, 'p_offset': 0,
+    });
+    return (rows as List).cast<Map<String, dynamic>>().map((post) => {
+      ...post,
+      'business_name': business['business_name'] ?? 'Business',
+    }).toList();
+  }));
+  final posts = results.expand((rows) => rows).toList();
+  final ids = posts.map((post) => post['id']).whereType<String>().toList();
+  if (ids.isNotEmpty) {
+    final links = await client.from('business_post_media')
+        .select('post_id,media_id,sort_order').inFilter('post_id', ids)
+        .eq('is_active', true).order('sort_order');
+    final mediaIds = (links as List).map((row) => row['media_id'])
+        .whereType<String>().toSet().toList();
+    if (mediaIds.isNotEmpty) {
+      final mediaRows = await client.from('media')
+          .select('id,object_path,mime_type,is_public')
+          .inFilter('id', mediaIds).eq('is_public', true);
+      final mediaById = {
+        for (final media in (mediaRows as List).cast<Map<String, dynamic>>())
+          media['id']: media,
+      };
+      final imageByPost = <String, String>{};
+      for (final link in (links as List).cast<Map<String, dynamic>>()) {
+        final id = link['post_id']?.toString();
+        final media = mediaById[link['media_id']];
+        final path = media?['object_path']?.toString();
+        if (id != null && path != null &&
+            (media?['mime_type']?.toString() ?? '').startsWith('image/')) {
+          imageByPost.putIfAbsent(id, () =>
+              'https://twimzi-media.twimziofficial.workers.dev/media/$path');
+        }
+      }
+      for (final post in posts) {
+        post['image_url'] = imageByPost[post['id']?.toString()];
+      }
+    }
+  }
+  posts.sort((a, b) {
+    final pinned = (b['is_pinned'] == true ? 1 : 0) - (a['is_pinned'] == true ? 1 : 0);
+    if (pinned != 0) return pinned;
+    final featured = (b['is_featured'] == true ? 1 : 0) - (a['is_featured'] == true ? 1 : 0);
+    if (featured != 0) return featured;
+    final ad = DateTime.tryParse((a['published_at'] ?? a['created_at']).toString()) ?? DateTime(2000);
+    final bd = DateTime.tryParse((b['published_at'] ?? b['created_at']).toString()) ?? DateTime(2000);
+    return bd.compareTo(ad);
+  });
+  return posts.take(48).toList(growable: false);
+});
+
+final _homeStoriesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client.rpc(
+    'get_public_business_stories', params: {'p_limit': 24},
+  );
+  return (rows as List).cast<Map<String, dynamic>>();
 });
 
 class HomePage extends ConsumerStatefulWidget {
@@ -206,12 +261,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     ref.invalidate(_homeOffersProvider);
     ref.invalidate(_homeProductsProvider);
     ref.invalidate(_homePostsProvider);
+    ref.invalidate(_homeStoriesProvider);
     await Future.wait([
       ref.read(businessesProvider.future),
       ref.read(_homeCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
       ref.read(_homeProductsProvider.future),
       ref.read(_homePostsProvider.future),
+      ref.read(_homeStoriesProvider.future),
     ]);
   }
 
@@ -326,6 +383,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final offers = ref.watch(_homeOffersProvider);
     final products = ref.watch(_homeProductsProvider);
     final posts = ref.watch(_homePostsProvider);
+    final stories = ref.watch(_homeStoriesProvider);
     final profile = ref.watch(profileProvider);
 
     return RefreshIndicator(
@@ -462,6 +520,27 @@ class _HomePageState extends ConsumerState<HomePage> {
               );
             },
           ),
+          const SizedBox(height: 22),
+          _SectionHeading(
+            title: 'Stories',
+            action: 'See all',
+            onAction: () => setState(() => _currentIndex = 2),
+          ),
+          const SizedBox(height: 10),
+          stories.when(
+            loading: () => const _LoadingStrip(height: 104),
+            error: (error, stack) => _InlineState(
+              message: 'Stories could not be loaded.',
+              onRetry: () => ref.invalidate(_homeStoriesProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'No active stories yet',
+                    subtitle: 'Fresh business stories will appear here for 24 hours.',
+                  )
+                : _HomeStoriesStrip(stories: items),
+          ),
           const SizedBox(height: 24),
           _SectionHeading(
             title: 'Nearby businesses',
@@ -519,30 +598,28 @@ class _HomePageState extends ConsumerState<HomePage> {
                     title: 'Categories are coming soon',
                     subtitle: 'Business categories will appear here as they become available.',
                   )
-                : GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: items.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      mainAxisExtent: 88,
+                : SizedBox(
+                    height: 92,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final category = items[index];
+                        final name = category['category_name']?.toString().trim();
+                        final label = (name == null || name.isEmpty) ? 'Category' : name;
+                        final iconName = category['icon_name']?.toString() ?? '';
+                        return SizedBox(width: 184, child: _HomeCategoryCard(
+                          name: label,
+                          icon: _homeCategoryIcon(iconName, label),
+                          onTap: () {
+                            ref.read(searchProvider.notifier).search(label);
+                            setState(() => _currentIndex = 1);
+                          },
+                        ));
+                      },
                     ),
-                    itemBuilder: (context, index) {
-                      final category = items[index];
-                      final name = category['category_name']?.toString().trim();
-                      final label = (name == null || name.isEmpty) ? 'Category' : name;
-                      final iconName = category['icon_name']?.toString() ?? '';
-                      return _HomeCategoryCard(
-                        name: label,
-                        icon: _homeCategoryIcon(iconName, label),
-                        onTap: () {
-                          ref.read(searchProvider.notifier).search(label);
-                          setState(() => _currentIndex = 1);
-                        },
-                      );
-                    },
                   ),
           ),          const SizedBox(height: 24),
           _SectionHeading(
@@ -603,7 +680,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           _SectionHeading(
             title: 'Latest Community Posts',
             action: 'Open community',
-            onAction: () => setState(() => _currentIndex = 3),
+            onAction: () => setState(() => _currentIndex = 2),
           ),
           const SizedBox(height: 10),
           posts.when(
@@ -619,7 +696,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     subtitle: 'Business updates will appear here when published.',
                   )
                 : Column(
-                    children: items.take(4).map((post) => _HomePostCard(post: post)).toList(),
+                    children: items.take(8).map((post) => _HomePostCard(post: post)).toList(),
                   ),
           ),
         ],
@@ -637,42 +714,38 @@ class _CommunityFeedPage extends ConsumerWidget {
     final feed = ref.watch(_homePostsProvider);
     return Scaffold(
       backgroundColor: TwimziColors.background,
-      appBar: AppBar(title: const Text('Community')),
+      appBar: AppBar(title: const Text('Community'), actions: [
+        IconButton(onPressed: () => ref.invalidate(_homePostsProvider),
+          icon: const Icon(Icons.refresh_rounded)),
+      ]),
       body: feed.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(_homePostsProvider),
-            child: const Text('Retry loading community posts'),
-          ),
-        ),
+        error: (error, stack) => Center(child: TextButton(
+          onPressed: () => ref.invalidate(_homePostsProvider),
+          child: const Text('Retry loading community posts'),
+        )),
         data: (items) => items.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(28),
-                  child: Text(
-                    'No community posts yet. Business updates will appear here when published.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              )
+            ? const Center(child: Padding(
+                padding: EdgeInsets.all(28),
+                child: Text('No community posts found. Published business updates will appear here.',
+                  textAlign: TextAlign.center),
+              ))
             : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(_homePostsProvider),
+                onRefresh: () async {
+                  ref.invalidate(_homePostsProvider);
+                  await ref.read(_homePostsProvider.future);
+                },
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
-                  itemBuilder: (context, index) => _HomePostCard(
-                    post: items[index],
-                    onTap: () {},
-                  ),
+                  itemBuilder: (context, index) => _HomePostCard(post: items[index]),
                 ),
               ),
       ),
     );
   }
 }
-
 
 class _MenuSection extends StatelessWidget {
   const _MenuSection({required this.title, required this.children});
@@ -1323,49 +1396,174 @@ class _HomeProductCard extends StatelessWidget {
   );
 }
 
-class _HomePostCard extends StatelessWidget {
-  const _HomePostCard({required this.post, this.onTap});
-  final PostModel post;
-  final VoidCallback? onTap;
+class _HomeStoriesStrip extends StatelessWidget {
+  const _HomeStoriesStrip({required this.stories});
+  final List<Map<String, dynamic>> stories;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 10),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
+  Widget build(BuildContext context) {
+    final groups = <String, List<Map<String, dynamic>>>{};
+    for (final story in stories) {
+      final key = story['business_id']?.toString() ?? story['id'].toString();
+      groups.putIfAbsent(key, () => []).add(story);
+    }
+    final entries = groups.entries.toList();
+    return SizedBox(height: 112, child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      itemCount: entries.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 14),
+      itemBuilder: (context, index) {
+        final group = entries[index].value;
+        final story = group.first;
+        final path = story['media_object_path']?.toString() ?? '';
+        final url = 'https://twimzi-media.twimziofficial.workers.dev/media/$path';
+        final name = story['business_name']?.toString() ?? 'Business';
+        return SizedBox(width: 76, child: InkWell(
+          onTap: () => showDialog<void>(context: context, barrierColor: Colors.black87,
+            builder: (_) => _HomeStoryViewer(stories: group, businessName: name)),
+          child: Column(children: [
+            Container(padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [TwimziColors.primary, Color(0xFFF97316)])),
+              child: CircleAvatar(radius: 31, backgroundColor: Colors.white,
+                backgroundImage: NetworkImage(url)),
+            ),
+            const SizedBox(height: 7),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+          ]),
+        ));
+      },
+    ));
+  }
+}
+
+class _HomeStoryViewer extends StatefulWidget {
+  const _HomeStoryViewer({required this.stories, required this.businessName});
+  final List<Map<String, dynamic>> stories;
+  final String businessName;
+
+  @override
+  State<_HomeStoryViewer> createState() => _HomeStoryViewerState();
+}
+
+class _HomeStoryViewerState extends State<_HomeStoryViewer> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final story = widget.stories[_index];
+    final path = story['media_object_path']?.toString() ?? '';
+    final url = 'https://twimzi-media.twimziofficial.workers.dev/media/$path';
+    return Dialog(backgroundColor: Colors.black,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 28),
+      child: SizedBox(height: MediaQuery.of(context).size.height * .78,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.network(url, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Center(
+              child: Icon(Icons.broken_image_outlined, color: Colors.white))),
+          Positioned(top: 12, left: 12, right: 12,
+            child: Row(children: [
+              Expanded(child: Text(widget.businessName,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              IconButton(onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded, color: Colors.white)),
+            ])),
+          if (story['caption'] != null && story['caption'].toString().isNotEmpty)
+            Positioned(bottom: 18, left: 16, right: 16,
+              child: Text(story['caption'].toString(),
+                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600))),
+          Positioned.fill(child: Row(children: [
+            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
+              onTap: () => setState(() => _index = (_index - 1).clamp(0, widget.stories.length - 1)))),
+            Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent,
+              onTap: () {
+                if (_index < widget.stories.length - 1) setState(() => _index++);
+                else Navigator.pop(context);
+              })),
+          ])),
+        ]),
+      ),
+    );
+  }
+}
+
+class _HomePostCard extends StatelessWidget {
+  const _HomePostCard({required this.post});
+  final Map<String, dynamic> post;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = post['title']?.toString() ?? '';
+    final description = (post['short_description'] ?? post['description'] ?? '').toString();
+    final imageUrl = post['image_url']?.toString();
+    final date = DateTime.tryParse((post['published_at'] ?? post['created_at']).toString()) ?? DateTime.now();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const CircleAvatar(radius: 16, backgroundColor: Color(0xFFE1F3F0),
-            child: Icon(Icons.storefront_rounded, size: 17, color: TwimziColors.primary)),
-          const SizedBox(width: 9),
-          const Expanded(child: Text('Business update', style: TextStyle(fontWeight: FontWeight.w800))),
-          Text(_homeTimeAgo(post.createdAt),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: TwimziColors.textSecondary)),
+          Row(children: [
+            const CircleAvatar(radius: 18, backgroundColor: Color(0xFFE1F3F0),
+              child: Icon(Icons.storefront_rounded, size: 18, color: TwimziColors.primary)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(post['business_name']?.toString() ?? 'Business',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(_homeTimeAgo(date), style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: TwimziColors.textSecondary)),
+            ])),
+            if (post['is_pinned'] == true)
+              const Icon(Icons.push_pin_rounded, color: TwimziColors.primary, size: 18),
+            if (post['is_featured'] == true)
+              const Padding(padding: EdgeInsets.only(left: 5),
+                child: Icon(Icons.star_rounded, color: Colors.orange, size: 19)),
+          ]),
+          if (title.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(title, style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w800)),
+          ],
+          if (description.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(description, maxLines: 5, overflow: TextOverflow.ellipsis),
+          ],
+          if (imageUrl != null && imageUrl.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ClipRRect(borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 300),
+                child: SizedBox(width: double.infinity,
+                  child: Image.network(imageUrl, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox(height: 120,
+                      child: ColoredBox(color: Color(0xFFF1F5F9),
+                        child: Icon(Icons.image_not_supported_outlined))),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(children: [
+            const Icon(Icons.favorite_border_rounded, size: 17, color: TwimziColors.textSecondary),
+            const SizedBox(width: 4),
+            Text((post['like_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(width: 16),
+            const Icon(Icons.mode_comment_outlined, size: 17, color: TwimziColors.textSecondary),
+            const SizedBox(width: 4),
+            Text((post['comment_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(width: 16),
+            const Icon(Icons.share_outlined, size: 17, color: TwimziColors.textSecondary),
+            const SizedBox(width: 4),
+            Text((post['share_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
+          ]),
         ]),
-        if (post.title.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(post.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-        ],
-        if (post.description.isNotEmpty) ...[
-          const SizedBox(height: 5),
-          Text(post.description, maxLines: 3, overflow: TextOverflow.ellipsis),
-        ],
-        if (post.images.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          ClipRRect(borderRadius: BorderRadius.circular(12),
-            child: AspectRatio(aspectRatio: 16 / 9,
-              child: Image.network(post.images.first, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const ColoredBox(
-                  color: Color(0xFFF1F5F9), child: Icon(Icons.image_not_supported_outlined)))),
-          ),
-        ],
-      ]),
-    ),
-    ),
-  );
+      ),
+    );
+  }
 }
 
 String _homeTimeAgo(DateTime date) {
