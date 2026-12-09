@@ -10,6 +10,7 @@ import '../../../business/presentation/pages/business_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
+import '../../../search/presentation/providers/search_provider.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../posts/data/models/post_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
@@ -500,10 +501,14 @@ class _HomePageState extends ConsumerState<HomePage> {
             },
           ),
           const SizedBox(height: 24),
-          _SectionHeading(title: 'Explore categories'),
+          _SectionHeading(
+            title: 'Explore by category',
+            action: 'See all',
+            onAction: () => setState(() => _currentIndex = 1),
+          ),
           const SizedBox(height: 12),
           categories.when(
-            loading: () => const _LoadingStrip(height: 98),
+            loading: () => const _LoadingStrip(height: 188),
             error: (error, stack) => _InlineState(
               message: 'Categories could not be loaded.',
               onRetry: () => ref.invalidate(_homeCategoriesProvider),
@@ -511,24 +516,35 @@ class _HomePageState extends ConsumerState<HomePage> {
             data: (items) => items.isEmpty
                 ? const _EmptyStrip(
                     icon: Icons.grid_view_rounded,
-                    title: 'Categories will appear here',
-                    subtitle: 'Explore business types as categories become available.',
+                    title: 'Categories are coming soon',
+                    subtitle: 'Business categories will appear here as they become available.',
                   )
-                : Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: items.map((category) {
-                      final name =
-                          category['category_name']?.toString() ?? 'Category';
-                      return ActionChip(
-                        avatar: const Icon(Icons.grid_view_rounded, size: 17),
-                        label: Text(name),
-                        onPressed: () => setState(() => _currentIndex = 1),
+                : GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      mainAxisExtent: 88,
+                    ),
+                    itemBuilder: (context, index) {
+                      final category = items[index];
+                      final name = category['category_name']?.toString().trim();
+                      final label = (name == null || name.isEmpty) ? 'Category' : name;
+                      final iconName = category['icon_name']?.toString() ?? '';
+                      return _HomeCategoryCard(
+                        name: label,
+                        icon: _homeCategoryIcon(iconName, label),
+                        onTap: () {
+                          ref.read(searchProvider.notifier).search(label);
+                          setState(() => _currentIndex = 1);
+                        },
                       );
-                    }).toList(),
+                    },
                   ),
-          ),
-          const SizedBox(height: 24),
+          ),          const SizedBox(height: 24),
           _SectionHeading(
             title: 'Trending Products',
             action: 'Explore',
@@ -848,6 +864,106 @@ class _SectionHeading extends StatelessWidget {
           if (action != null)
             TextButton(onPressed: onAction, child: Text(action!)),
         ],
+      );
+}
+
+IconData _homeCategoryIcon(String iconName, String categoryName) {
+  final key = '${iconName}_${categoryName}'.toLowerCase();
+  if (key.contains('food') || key.contains('restaurant') || key.contains('cafe')) {
+    return Icons.restaurant_rounded;
+  }
+  if (key.contains('health') || key.contains('medical') || key.contains('doctor')) {
+    return Icons.health_and_safety_rounded;
+  }
+  if (key.contains('education') || key.contains('school') || key.contains('training')) {
+    return Icons.school_rounded;
+  }
+  if (key.contains('fashion') || key.contains('clothing') || key.contains('apparel')) {
+    return Icons.checkroom_rounded;
+  }
+  if (key.contains('beauty') || key.contains('salon') || key.contains('spa')) {
+    return Icons.spa_rounded;
+  }
+  if (key.contains('home') || key.contains('furniture') || key.contains('interior')) {
+    return Icons.chair_alt_rounded;
+  }
+  if (key.contains('auto') || key.contains('vehicle') || key.contains('car')) {
+    return Icons.directions_car_rounded;
+  }
+  if (key.contains('agri') || key.contains('farm')) {
+    return Icons.agriculture_rounded;
+  }
+  if (key.contains('professional') || key.contains('legal') || key.contains('finance')) {
+    return Icons.business_center_rounded;
+  }
+  if (key.contains('shopping') || key.contains('retail') || key.contains('store')) {
+    return Icons.shopping_bag_rounded;
+  }
+  if (key.contains('technology') || key.contains('tech') || key.contains('software')) {
+    return Icons.devices_rounded;
+  }
+  if (key.contains('travel') || key.contains('hotel') || key.contains('tour')) {
+    return Icons.flight_takeoff_rounded;
+  }
+  return Icons.category_rounded;
+}
+
+class _HomeCategoryCard extends StatelessWidget {
+  const _HomeCategoryCard({
+    required this.name,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String name;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE7ECEB)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5F4F1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: TwimziColors.primary, size: 23),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                        ),
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 13,
+                  color: TwimziColors.textHint,
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 }
 
