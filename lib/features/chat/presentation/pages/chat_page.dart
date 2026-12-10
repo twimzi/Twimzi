@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key});
+  const ChatPage({super.key, this.initialConversationId, this.initialTitle});
+  final String? initialConversationId;
+  final String? initialTitle;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -36,6 +38,12 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.initialConversationId != null) {
+      return _ConversationPage(
+        conversationId: widget.initialConversationId!,
+        title: widget.initialTitle ?? 'Messages',
+      );
+    }
     if (_client.auth.currentUser == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Messages')),
