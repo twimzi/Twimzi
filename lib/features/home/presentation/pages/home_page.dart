@@ -69,11 +69,41 @@ final _homeProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
 
 final _homePostsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = Supabase.instance.client;
-  final rows = await client.rpc('get_public_business_feed', params: {
-    'p_limit': 48,
-    'p_offset': 0,
-  });
-  final posts = (rows as List).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> posts;
+  try {
+    final rows = await client.rpc('get_public_business_feed', params: {
+      'p_limit': 48,
+      'p_offset': 0,
+    });
+    posts = (rows as List).cast<Map<String, dynamic>>();
+  } catch (_) {
+    // Keep the current production RPC path working until the proposed
+    // single-call feed function is approved and deployed.
+    final businessRows = await client.rpc('get_public_businesses', params: {
+      'p_search': null, 'p_limit': 24, 'p_offset': 0,
+    });
+    final businesses = (businessRows as List).cast<Map<String, dynamic>>();
+    final batches = await Future.wait(businesses.map((business) async {
+      final rows = await client.rpc('get_public_business_posts', params: {
+        'p_business_id': business['id'], 'p_limit': 8, 'p_offset': 0,
+      });
+      return (rows as List).cast<Map<String, dynamic>>().map((post) => {
+        ...post,
+        'business_name': business['business_name'] ?? 'Business',
+      }).toList();
+    }));
+    posts = batches.expand((batch) => batch).toList();
+    posts.sort((a, b) {
+      final pinned = (b['is_pinned'] == true ? 1 : 0) - (a['is_pinned'] == true ? 1 : 0);
+      if (pinned != 0) return pinned;
+      final featured = (b['is_featured'] == true ? 1 : 0) - (a['is_featured'] == true ? 1 : 0);
+      if (featured != 0) return featured;
+      final ad = DateTime.tryParse((a['published_at'] ?? a['created_at']).toString()) ?? DateTime(2000);
+      final bd = DateTime.tryParse((b['published_at'] ?? b['created_at']).toString()) ?? DateTime(2000);
+      return bd.compareTo(ad);
+    });
+    posts = posts.take(48).toList();
+  }
   final ids = posts.map((post) => post['id']).whereType<String>().toList();
   if (ids.isNotEmpty) {
     final links = await client.from('business_post_media')
