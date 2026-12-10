@@ -89,7 +89,7 @@ class CommunityPage extends ConsumerWidget {
   }
 }
 
-class _CommunityPostCard extends StatelessWidget {
+class _CommunityPostCard extends ConsumerStatefulWidget {
   const _CommunityPostCard({
     required this.post,
     required this.onOpenBusiness,
@@ -103,7 +103,65 @@ class _CommunityPostCard extends StatelessWidget {
   final VoidCallback onRefresh;
 
   @override
+  ConsumerState<_CommunityPostCard> createState() => _CommunityPostCardState();
+}
+
+class _CommunityPostCardState extends ConsumerState<_CommunityPostCard> {
+  bool _isLiked = false;
+  bool _likeLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLikeState();
+  }
+
+  Future<void> _loadLikeState() async {
+    if (Supabase.instance.client.auth.currentUser == null) return;
+    try {
+      final result = await Supabase.instance.client.rpc(
+        'is_business_post_liked',
+        params: {'p_post_id': widget.post['id']},
+      );
+      if (mounted) setState(() => _isLiked = result == true);
+    } catch (_) {
+      // The feed remains usable if like status cannot be retrieved.
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to like posts.')),
+      );
+      return;
+    }
+    if (_likeLoading) return;
+    setState(() => _likeLoading = true);
+    try {
+      await Supabase.instance.client.rpc(
+        _isLiked ? 'unlike_business_post' : 'like_business_post',
+        params: {'p_post_id': widget.post['id'], 'p_profile_id': userId},
+      );
+      if (mounted) {
+        setState(() => _isLiked = !_isLiked);
+        widget.onRefresh();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update like: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _likeLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     final businessName = post['business_name']?.toString() ?? 'Business';
     final title = post['title']?.toString() ?? '';
     final description = (post['short_description'] ?? post['description'] ?? '').toString();
@@ -113,7 +171,7 @@ class _CommunityPostCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ListTile(
-            onTap: onOpenBusiness,
+            onTap: widget.onOpenBusiness,
             leading: const CircleAvatar(
               backgroundColor: Color(0xFFE1F3F0),
               child: Icon(Icons.storefront_rounded, color: TwimziColors.primary),
@@ -161,7 +219,7 @@ class _CommunityPostCard extends StatelessWidget {
             ),
           ),
           InkWell(
-            onTap: onOpenPost,
+            onTap: widget.onOpenPost,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Column(
@@ -188,38 +246,21 @@ class _CommunityPostCard extends StatelessWidget {
             children: [
               Expanded(
                 child: TextButton.icon(
-                  onPressed: () async {
-                    final userId = Supabase.instance.client.auth.currentUser?.id;
-                    if (userId == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Sign in to like posts.')),
-                      );
-                      return;
-                    }
-                    try {
-                      await Supabase.instance.client.rpc('like_business_post',
-                        params: {'p_post_id': post['id'], 'p_profile_id': userId});
-                      onRefresh();
-                    } catch (error) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Could not like post: $error')),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.thumb_up_alt_outlined, size: 18),
-                  label: Text('Like ${post['like_count'] ?? 0}'),
+                  onPressed: _likeLoading ? null : _toggleLike,
+                  icon: Icon(_isLiked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined, size: 18),
+                  label: Text('${_isLiked ? 'Liked' : 'Like'} ${post['like_count'] ?? 0}'),
                 ),
               ),
               Expanded(
                 child: TextButton.icon(
-                  onPressed: onOpenPost,
+                  onPressed: widget.onOpenPost,
                   icon: const Icon(Icons.mode_comment_outlined, size: 18),
                   label: Text('Comment ${post['comment_count'] ?? 0}'),
                 ),
               ),
               Expanded(
                 child: TextButton.icon(
-                  onPressed: onOpenBusiness,
+                  onPressed: widget.onOpenBusiness,
                   icon: const Icon(Icons.storefront_outlined, size: 18),
                   label: const Text('Business'),
                 ),
