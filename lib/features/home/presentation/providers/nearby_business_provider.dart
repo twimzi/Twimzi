@@ -39,25 +39,32 @@ class NearbyBusiness {
   }
 }
 
-final nearbyBusinessesProvider =
-    FutureProvider<List<NearbyBusiness>>((ref) async {
-  final location = ref.watch(selectedLocationProvider);
-  if (location == null) return const [];
-
+Future<List<NearbyBusiness>> fetchNearbyBusinesses(
+  SelectedLocation location, {
+  int limit = 30,
+  int offset = 0,
+  String? search,
+}) async {
   final response = await Supabase.instance.client.rpc(
     'get_nearby_state_business_branches',
     params: {
       'p_latitude': location.latitude,
       'p_longitude': location.longitude,
       'p_state': location.state,
-      'p_search': null,
-      'p_limit': 30,
-      'p_offset': 0,
+      'p_search': search,
+      'p_limit': limit,
+      'p_offset': offset,
     },
   );
-
   return (response as List)
       .cast<Map<String, dynamic>>()
       .map(NearbyBusiness.fromJson)
       .toList(growable: false);
+}
+
+final nearbyBusinessesProvider =
+    FutureProvider<List<NearbyBusiness>>((ref) async {
+  final location = ref.watch(selectedLocationProvider);
+  if (location == null) return const [];
+  return fetchNearbyBusinesses(location, limit: 10);
 });
