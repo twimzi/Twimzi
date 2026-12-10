@@ -13,7 +13,7 @@ import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
 import '../pages/nearby_businesses_page.dart';
-import 'create_business_post_page.dart';
+import '../../../posts/presentation/pages/create_business_post_page.dart';
 import 'create_business_story_page.dart';
 import '../providers/nearby_business_provider.dart';
 import '../providers/selected_location_provider.dart';
