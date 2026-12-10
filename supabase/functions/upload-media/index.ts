@@ -131,12 +131,18 @@ Deno.serve(async (req: Request) => {
       const mediaId = typeof body.mediaId === "string" ? body.mediaId : "";
       if (!mediaId) return json({ error: "A media ID is required." }, 400);
 
-      const { data: media, error: mediaError } = await supabase
+      let mediaQuery = supabase
         .from("media")
         .select("id, uploaded_by, object_path, is_public")
-        .eq("id", mediaId)
-        .eq("uploaded_by", userId)
-        .maybeSingle();
+        .eq("id", mediaId);
+      if (action === "delete") {
+        mediaQuery = mediaQuery.eq("uploaded_by", userId);
+      } else {
+        // Public media can be viewed by any authenticated user; private
+        // media remains inaccessible through this endpoint.
+        mediaQuery = mediaQuery.eq("is_public", true);
+      }
+      const { data: media, error: mediaError } = await mediaQuery.maybeSingle();
       if (mediaError) throw mediaError;
       if (!media) return json({ error: "Media not found or access denied." }, 404);
 
