@@ -136,3 +136,56 @@ revoke all on function public.get_public_products(text, integer, integer) from p
 revoke all on function public.get_public_services(text, integer, integer) from public;
 grant execute on function public.get_public_products(text, integer, integer) to anon, authenticated;
 grant execute on function public.get_public_services(text, integer, integer) to anon, authenticated;
+
+-- One-call community feed: replaces the mobile client's N+1 business/post RPC fan-out.
+create or replace function public.get_public_business_feed(
+  p_limit integer default 48,
+  p_offset integer default 0
+)
+returns table (
+  id uuid,
+  business_id uuid,
+  category_id uuid,
+  post_type varchar,
+  title text,
+  slug text,
+  short_description text,
+  description text,
+  start_date timestamptz,
+  end_date timestamptz,
+  is_featured boolean,
+  is_pinned boolean,
+  published_at timestamptz,
+  created_at timestamptz,
+  like_count integer,
+  comment_count integer,
+  share_count integer,
+  save_count integer,
+  business_name text
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $$
+  select
+    bp.id, bp.business_id, bp.category_id, bp.post_type, bp.title, bp.slug,
+    bp.short_description, bp.description, bp.start_date, bp.end_date,
+    bp.is_featured, bp.is_pinned, bp.published_at, bp.created_at,
+    bp.like_count, bp.comment_count, bp.share_count, bp.save_count,
+    b.business_name
+  from public.business_posts bp
+  join public.businesses b on b.id = bp.business_id
+  where bp.is_active = true
+    and bp.deleted_at is null
+    and b.is_active = true
+    and b.deleted_at is null
+    and b.business_status = 'approved'::public.business_status
+  order by bp.is_pinned desc, bp.is_featured desc,
+    bp.published_at desc nulls last, bp.created_at desc
+  limit least(greatest(coalesce(p_limit, 48), 1), 100)
+  offset greatest(coalesce(p_offset, 0), 0);
+$$;
+
+revoke all on function public.get_public_business_feed(integer, integer) from public;
+grant execute on function public.get_public_business_feed(integer, integer) to anon, authenticated;
