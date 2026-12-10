@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -151,6 +153,23 @@ final _homeStoriesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) as
   return (rows as List).cast<Map<String, dynamic>>();
 });
 
+final _nearbyPublicBranchesProvider = FutureProvider.family<
+    List<Map<String, dynamic>>, ({double latitude, double longitude})>(
+  (ref, point) async {
+    final rows = await Supabase.instance.client.rpc(
+      'get_nearby_public_business_branches',
+      params: {
+        'p_latitude': point.latitude,
+        'p_longitude': point.longitude,
+        'p_search': null,
+        'p_limit': 100,
+        'p_offset': 0,
+      },
+    );
+    return (rows as List).cast<Map<String, dynamic>>();
+  },
+);
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -161,6 +180,118 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  double? _latitude;
+  double? _longitude;
+  String _locationLabel = 'Set your location';
+  bool _locationBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrentLocation(showErrors: false));
+  }
+
+  Future<void> _loadCurrentLocation({bool showErrors = true}) async {
+    if (_locationBusy) return;
+    setState(() => _locationBusy = true);
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        if (showErrors && mounted) _showMessage('Turn on device location to find nearby businesses.');
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        if (showErrors && mounted) _showMessage('Location permission is needed for nearby discovery.');
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      var label = 'Current location';
+      try {
+        final places = await Geocoding().placemarkFromCoordinates(position.latitude, position.longitude);
+        if (places.isNotEmpty) {
+          final p = places.first;
+          label = [p.subLocality, p.locality, p.administrativeArea]
+              .where((v) => v != null && v.trim().isNotEmpty).take(2).join(', ');
+          if (label.isEmpty) label = 'Current location';
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _locationLabel = label;
+      });
+    } catch (error) {
+      if (showErrors && mounted) _showMessage('Could not detect location: $error');
+    } finally {
+      if (mounted) setState(() => _locationBusy = false);
+    }
+  }
+
+  Future<void> _chooseLocation() async {
+    final controller = TextEditingController();
+    final address = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Choose your location', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text('Search a city, locality or complete address.'),
+            const SizedBox(height: 14),
+            TextField(controller: controller, autofocus: true, textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'e.g. Sarabha Nagar, Ludhiana', border: OutlineInputBorder()),
+              onSubmitted: (value) => Navigator.pop(sheetContext, value.trim()),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: () => Navigator.pop(sheetContext, controller.text.trim()),
+              icon: const Icon(Icons.location_searching), label: const Text('Use this location'),
+            )),
+            TextButton.icon(onPressed: () => Navigator.pop(sheetContext, '__CURRENT__'),
+              icon: const Icon(Icons.my_location), label: const Text('Use my current location')),
+          ]),
+        ),
+      ),
+    );
+    controller.dispose();
+    if (!mounted || address == null || address.isEmpty) return;
+    if (address == '__CURRENT__') {
+      await _loadCurrentLocation();
+      return;
+    }
+    setState(() => _locationBusy = true);
+    try {
+      final matches = await Geocoding().locationFromAddress(address);
+      if (matches.isEmpty) throw Exception('No matching location found.');
+      final point = matches.first;
+      var label = address;
+      try {
+        final places = await Geocoding().placemarkFromCoordinates(point.latitude, point.longitude);
+        if (places.isNotEmpty) {
+          final p = places.first;
+          final resolved = [p.subLocality, p.locality, p.administrativeArea]
+              .where((v) => v != null && v.trim().isNotEmpty).take(2).join(', ');
+          if (resolved.isNotEmpty) label = resolved;
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() { _latitude = point.latitude; _longitude = point.longitude; _locationLabel = label; });
+    } catch (error) {
+      if (mounted) _showMessage('Location could not be found: $error');
+    } finally {
+      if (mounted) setState(() => _locationBusy = false);
+    }
+  }
 
   void _selectTab(int index) => setState(() => _currentIndex = index);
 
@@ -398,7 +529,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Discover',
+            label: 'Search',
           ),
           NavigationDestination(
             icon: Icon(Icons.forum_outlined),
@@ -434,6 +565,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: _openMenu,
             onCreate: _showCreateSheet,
+            locationLabel: _locationLabel,
+            locationBusy: _locationBusy,
+            onLocationTap: _chooseLocation,
             onNotifications: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const HubNotificationsPage()),
             ),
@@ -444,36 +578,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _currentIndex = 1),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE7ECEB)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded,
-                      color: TwimziColors.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Search businesses, products, services...',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: TwimziColors.textSecondary,
-                          ),
-                    ),
-                  ),
-                  const Icon(Icons.tune_rounded,
-                      color: TwimziColors.textSecondary),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(height: 10),
           const SizedBox(height: 18),
           _QuickShortcuts(
             onTap: (item) {
@@ -568,26 +673,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             },
           ),
           const SizedBox(height: 22),
-          _SectionHeading(
-            title: 'Stories',
-            action: 'See all',
-            onAction: () => setState(() => _currentIndex = 2),
-          ),
-          const SizedBox(height: 10),
-          stories.when(
-            loading: () => const _LoadingStrip(height: 104),
-            error: (error, stack) => _InlineState(
-              message: 'Stories could not be loaded.',
-              onRetry: () => ref.invalidate(_homeStoriesProvider),
-            ),
-            data: (items) => items.isEmpty
-                ? const _EmptyStrip(
-                    icon: Icons.auto_stories_outlined,
-                    title: 'No active stories yet',
-                    subtitle: 'Fresh business stories will appear here for 24 hours.',
-                  )
-                : _HomeStoriesStrip(stories: items),
-          ),
+
           const SizedBox(height: 24),
           _SectionHeading(
             title: 'Nearby businesses',
@@ -595,37 +681,38 @@ class _HomePageState extends ConsumerState<HomePage> {
             onAction: () => setState(() => _currentIndex = 1),
           ),
           const SizedBox(height: 12),
-          businesses.when(
-            loading: () => const _LoadingStrip(height: 184),
-            error: (error, stack) => _InlineState(
-              message: 'Businesses could not be loaded.',
-              onRetry: () => ref.invalidate(businessesProvider),
-            ),
-            data: (items) {
-              final active = items
-                  .where((item) => item.isActive && item.deletedAt == null)
-                  .toList();
-              if (active.isEmpty) {
-                return const _EmptyStrip(
-                  icon: Icons.storefront_outlined,
-                  title: 'No businesses to show yet',
-                  subtitle: 'Businesses will appear here when they are available.',
-                );
-              }
-              return SizedBox(
-                height: 184,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: active.length > 10 ? 10 : active.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) => _BusinessCard(
-                    business: active[index],
-                    onTap: () => context.push('/business/${active[index].id}'),
+          if (_latitude == null || _longitude == null)
+            _EmptyStrip(
+              icon: Icons.location_off_outlined,
+              title: 'Set your location to see nearby businesses',
+              subtitle: 'Allow GPS or choose a city/locality to sort businesses by distance.',
+            )
+          else
+            ref.watch(_nearbyPublicBranchesProvider((latitude: _latitude!, longitude: _longitude!))).when(
+              loading: () => const _LoadingStrip(height: 184),
+              error: (error, stack) => _InlineState(
+                message: 'Nearby businesses could not be loaded.',
+                onRetry: () => ref.invalidate(_nearbyPublicBranchesProvider((latitude: _latitude!, longitude: _longitude!))),
+              ),
+              data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.storefront_outlined,
+                    title: 'No businesses with a mapped location yet',
+                    subtitle: 'Businesses appear here once their branch location is saved.',
+                  )
+                : SizedBox(
+                    height: 196,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => _NearbyBusinessCard(
+                        business: items[index],
+                        onTap: () => context.push('/business/${items[index]['business_id']}'),
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+            ),
           const SizedBox(height: 24),
           _SectionHeading(
             title: 'Explore by category',
@@ -646,7 +733,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     subtitle: 'Business categories will appear here as they become available.',
                   )
                 : SizedBox(
-                    height: 92,
+                    height: 108,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
@@ -657,7 +744,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         final name = category['category_name']?.toString().trim();
                         final label = (name == null || name.isEmpty) ? 'Category' : name;
                         final iconName = category['icon_name']?.toString() ?? '';
-                        return SizedBox(width: 184, child: _HomeCategoryCard(
+                        return SizedBox(width: 168, child: _HomeCategoryCard(
                           name: label,
                           icon: _homeCategoryIcon(iconName, label),
                           onTap: () {
@@ -852,6 +939,9 @@ class _HomeHeader extends StatelessWidget {
     required this.onNotifications,
     required this.onProfile,
     required this.profilePhoto,
+    required this.locationLabel,
+    required this.locationBusy,
+    required this.onLocationTap,
   });
 
   final VoidCallback onMenu;
@@ -859,9 +949,15 @@ class _HomeHeader extends StatelessWidget {
   final VoidCallback onNotifications;
   final VoidCallback onProfile;
   final String? profilePhoto;
+  final String locationLabel;
+  final bool locationBusy;
+  final VoidCallback onLocationTap;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         children: [
           IconButton(
             tooltip: 'More options',
@@ -909,7 +1005,91 @@ class _HomeHeader extends StatelessWidget {
           ),
           const SizedBox(width: 4),
         ],
-      );
+      ),
+      const SizedBox(height: 8),
+      InkWell(
+        onTap: onLocationTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+          child: Row(children: [
+            const Icon(Icons.location_on_rounded, size: 18, color: TwimziColors.primary),
+            const SizedBox(width: 6),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('YOUR LOCATION', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: TwimziColors.textSecondary, fontSize: 9, letterSpacing: .8, fontWeight: FontWeight.w700)),
+              Text(locationLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+            ])),
+            if (locationBusy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            else const Icon(Icons.keyboard_arrow_down_rounded, color: TwimziColors.textSecondary),
+          ]),
+        ),
+      ),
+    ],
+  );
+}
+
+class _StoriesTopStrip extends StatelessWidget {
+  const _StoriesTopStrip({required this.stories, required this.onSeeAll});
+  final AsyncValue<List<Map<String, dynamic>>> stories;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _SectionHeading(title: 'Stories', action: 'See all', onAction: onSeeAll),
+    const SizedBox(height: 8),
+    stories.when(
+      loading: () => const _LoadingStrip(height: 104),
+      error: (error, stack) => _InlineState(message: 'Stories could not be loaded.', onRetry: () {}),
+      data: (items) => items.isEmpty
+        ? const _EmptyStrip(icon: Icons.auto_stories_outlined, title: 'No active stories yet',
+            subtitle: 'Fresh business stories will appear here for 24 hours.')
+        : _HomeStoriesStrip(stories: items),
+    ),
+  ]);
+}
+
+class _NearbyBusinessCard extends StatelessWidget {
+  const _NearbyBusinessCard({required this.business, required this.onTap});
+  final Map<String, dynamic> business;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final distance = (business['distance_meters'] as num?)?.toDouble() ?? 0;
+    final distanceLabel = distance < 1000
+      ? '${distance.round()} m away'
+      : '${(distance / 1000).toStringAsFixed(1)} km away';
+    final name = business['business_name']?.toString() ?? 'Business';
+    final city = [business['city'], business['state']]
+      .where((value) => value != null && value.toString().trim().isNotEmpty).join(', ');
+    return SizedBox(width: 224, child: Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const CircleAvatar(backgroundColor: Color(0xFFE1F3F0),
+              child: Icon(Icons.storefront_rounded, color: TwimziColors.primary)),
+            const Spacer(),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(color: const Color(0xFFE5F4F1), borderRadius: BorderRadius.circular(20)),
+              child: Text(distanceLabel, style: const TextStyle(color: TwimziColors.primary, fontSize: 11, fontWeight: FontWeight.w800))),
+          ]),
+          const Spacer(),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          if (city.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4),
+            child: Text(city, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall)),
+          const SizedBox(height: 5),
+          const Text('View business', style: TextStyle(color: TwimziColors.primary, fontWeight: FontWeight.w700, fontSize: 12)),
+        ]),
+      )),
+    ));
+  }
 }
 
 class _QuickShortcuts extends StatelessWidget {
@@ -1042,12 +1222,12 @@ class _HomeCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: const Color(0xFFE7ECEB)),
@@ -1055,13 +1235,13 @@ class _HomeCategoryCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: const Color(0xFFE5F4F1),
-                    borderRadius: BorderRadius.circular(14),
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: TwimziColors.primary, size: 23),
+                  child: Icon(icon, color: TwimziColors.primary, size: 24),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1667,7 +1847,16 @@ class _HomePostCardState extends State<_HomePostCard> {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
+      child: InkWell(
+        onTap: () {
+          final businessId = post['business_id']?.toString();
+          if (businessId != null && businessId.isNotEmpty) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => BusinessDetailPage(businessId: businessId),
+            ));
+          }
+        },
+        child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -1721,6 +1910,7 @@ class _HomePostCardState extends State<_HomePostCard> {
           ]),
           if (_busy) const LinearProgressIndicator(minHeight: 2),
         ]),
+        ),
       ),
     );
   }
