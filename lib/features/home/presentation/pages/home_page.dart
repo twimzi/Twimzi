@@ -232,8 +232,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          const HomeLocationSelector(),
           const SizedBox(height: 14),
           const BusinessStoriesStrip(),
           const SizedBox(height: 18),
@@ -424,34 +422,21 @@ class _NearbyBusinessCard extends StatelessWidget {
 
 IconData _categoryIcon(String? value) {
   switch ((value ?? '').toLowerCase().replaceAll('-', '_')) {
-    case 'restaurant':
-    case 'food':
-    case 'utensils': return Icons.restaurant_rounded;
-    case 'shopping':
-    case 'shopping_bag':
+    case 'food': return Icons.restaurant_rounded;
     case 'retail': return Icons.shopping_bag_rounded;
-    case 'health':
-    case 'medical':
-    case 'hospital': return Icons.medical_services_rounded;
-    case 'education':
-    case 'school': return Icons.school_rounded;
-    case 'automobile':
-    case 'car':
-    case 'vehicle': return Icons.directions_car_rounded;
-    case 'beauty':
-    case 'salon': return Icons.spa_rounded;
-    case 'home':
-    case 'real_estate': return Icons.home_work_rounded;
-    case 'professional':
-    case 'briefcase': return Icons.business_center_rounded;
-    case 'technology':
-    case 'computer': return Icons.devices_rounded;
-    case 'agriculture':
-    case 'farm': return Icons.agriculture_rounded;
-    case 'travel':
-    case 'hotel': return Icons.hotel_rounded;
-    case 'finance':
-    case 'bank': return Icons.account_balance_rounded;
+    case 'healthcare': return Icons.medical_services_rounded;
+    case 'education': return Icons.school_rounded;
+    case 'automotive': return Icons.directions_car_rounded;
+    case 'beauty': return Icons.spa_rounded;
+    case 'home_services': return Icons.home_repair_service_rounded;
+    case 'professional': return Icons.business_center_rounded;
+    case 'electronics': return Icons.devices_rounded;
+    case 'agriculture': return Icons.agriculture_rounded;
+    case 'construction': return Icons.construction_rounded;
+    case 'industrial': return Icons.factory_rounded;
+    case 'manufacturing': return Icons.precision_manufacturing_rounded;
+    case 'fashion': return Icons.checkroom_rounded;
+    case 'wholesale': return Icons.inventory_2_rounded;
     default: return Icons.storefront_rounded;
   }
 }
@@ -478,17 +463,24 @@ class _HomeHeader extends StatelessWidget {
             icon: const Icon(Icons.menu_rounded),
           ),
           Expanded(
-            child: Image.asset(
-              'assets/logos/twimzi_logo.png',
-              height: 36,
-              alignment: Alignment.centerLeft,
-              errorBuilder: (_, __, ___) => Text(
-                'twimzi',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/logos/twimzi_logo.png',
+                  height: 28,
+                  alignment: Alignment.centerLeft,
+                  errorBuilder: (_, __, ___) => Text(
+                    'twimzi',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: TwimziColors.primary,
                       fontWeight: FontWeight.w800,
                     ),
-              ),
+                  ),
+                ),
+                const HomeLocationSelector(),
+              ],
             ),
           ),
           IconButton(
