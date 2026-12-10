@@ -41,24 +41,40 @@ final _activeBusinessStoriesProvider =
           .from('media')
           .select('id,bucket_name,object_path,is_public')
           .inFilter('id', mediaIds)
-          .eq('is_public', true) as List)
+           as List)
           .cast<Map<String, dynamic>>();
   final mediaMap = {for (final item in mediaRows) item['id'].toString(): item};
 
-  return stories.where((story) => businessMap.containsKey(story['business_id'].toString()))
-      .map((story) {
+  final grouped = <String, List<Map<String, dynamic>>>{};
+  for (final story in stories) {
+    final businessId = story['business_id'].toString();
+    if (!businessMap.containsKey(businessId)) continue;
     final media = mediaMap[story['media_id']?.toString()];
     String? imageUrl;
     if (media != null) {
-      imageUrl = Supabase.instance.client.storage
-          .from(media['bucket_name'].toString())
-          .getPublicUrl(media['object_path'].toString());
+      final storage = Supabase.instance.client.storage.from(
+        media['bucket_name'].toString(),
+      );
+      if (media['is_public'] == true) {
+        imageUrl = storage.getPublicUrl(media['object_path'].toString());
+      } else {
+        final signed = await storage.createSignedUrl(
+          media['object_path'].toString(), 3600,
+        );
+        imageUrl = signed;
+      }
     }
-    return {
+    grouped.putIfAbsent(businessId, () => []).add({
       ...story,
-      'business_name': businessMap[story['business_id'].toString()],
+      'business_name': businessMap[businessId],
       'image_url': imageUrl,
-    };
+    });
+  }
+  return grouped.entries.map((entry) => {
+    'business_id': entry.key,
+    'business_name': businessMap[entry.key],
+    'image_url': entry.value.first['image_url'],
+    'stories': entry.value,
   }).toList(growable: false);
 });
 
@@ -102,7 +118,7 @@ class BusinessStoriesStrip extends ConsumerWidget {
                 return _StoryAvatar(
                   name: story['business_name'].toString(),
                   imageUrl: story['image_url'] as String?,
-                  onTap: () => _showStory(context, items, index - 1),
+                  onTap: () => _showStory(context, (items[index - 1]['stories'] as List).cast<Map<String, dynamic>>(), 0),
                 );
               },
             ),
@@ -188,6 +204,12 @@ class _StoryViewer extends StatefulWidget {
 
 class _StoryViewerState extends State<_StoryViewer> {
   late final PageController _controller = PageController(initialPage: widget.initialIndex);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Dialog.fullscreen(
