@@ -14,6 +14,7 @@ import '../../../search/presentation/providers/search_provider.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
+import '../../../community/presentation/pages/community_composer_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
@@ -295,7 +296,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share an update with your community',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Post creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const CommunityComposerPage(isStory: false),
+                  )).then((created) {
+                    if (created == true) {
+                      ref.invalidate(_homePostsProvider);
+                    }
+                  });
                 },
               ),
               _CreateAction(
@@ -304,7 +311,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share a 24-hour business story',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Story creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const CommunityComposerPage(isStory: true),
+                  )).then((created) {
+                    if (created == true) {
+                      ref.invalidate(_homeStoriesProvider);
+                    }
+                  });
                 },
               ),
               _CreateAction(
@@ -313,7 +326,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Manage products from your business dashboard',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  _openBusinessProducts(sheetContext);
                 },
               ),
               _CreateAction(
@@ -322,7 +335,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Publish an offer for your customers',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  setState(() => _currentIndex = 3);
+                  _showMessage('Open your business workspace to manage offers.');
                 },
               ),
             ],
