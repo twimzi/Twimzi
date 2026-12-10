@@ -157,17 +157,26 @@ final _homeStoriesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) as
 final _nearbyPublicBranchesProvider = FutureProvider.family<
     List<Map<String, dynamic>>, ({double latitude, double longitude})>(
   (ref, point) async {
-    final rows = await Supabase.instance.client.rpc(
-      'get_nearby_public_business_branches',
-      params: {
-        'p_latitude': point.latitude,
-        'p_longitude': point.longitude,
-        'p_search': null,
-        'p_limit': 100,
-        'p_offset': 0,
-      },
-    );
-    return (rows as List).cast<Map<String, dynamic>>();
+    final client = Supabase.instance.client;
+    final allRows = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final rows = await client.rpc(
+        'get_nearby_public_business_branches',
+        params: {
+          'p_latitude': point.latitude,
+          'p_longitude': point.longitude,
+          'p_search': null,
+          'p_limit': 100,
+          'p_offset': offset,
+        },
+      );
+      final page = (rows as List).cast<Map<String, dynamic>>();
+      allRows.addAll(page);
+      if (page.length < 100) break;
+      offset += page.length;
+    }
+    return allRows;
   },
 );
 
@@ -580,6 +589,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
+          _StoriesTopStrip(stories: stories, onSeeAll: () => setState(() => _currentIndex = 2)),
           const SizedBox(height: 18),
           _QuickShortcuts(
             onTap: (item) {
