@@ -8,17 +8,10 @@ import '../../../../core/theme/app_colors.dart';
 
 final _communityPostsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final rows = await Supabase.instance.client
-      .from('business_posts')
-      .select('id,business_id,title,short_description,description,post_type,published_at,created_at,like_count,comment_count,share_count,businesses!inner(id,business_name,public_handle,business_status,is_active,deleted_at)')
-      .eq('is_active', true)
-      .isFilter('deleted_at', null)
-      .eq('businesses.business_status', 'approved')
-      .eq('businesses.is_active', true)
-      .isFilter('businesses.deleted_at', null)
-      .order('published_at', ascending: false, nullsFirst: false)
-      .order('created_at', ascending: false)
-      .limit(40);
+  final rows = await Supabase.instance.client.rpc(
+    'get_public_business_community_feed',
+    params: {'p_limit': 40, 'p_offset': 0},
+  );
   return (rows as List).cast<Map<String, dynamic>>();
 });
 
@@ -111,8 +104,7 @@ class _CommunityPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final business = post['businesses'] as Map<String, dynamic>? ?? const {};
-    final businessName = business['business_name']?.toString() ?? 'Business';
+    final businessName = post['business_name']?.toString() ?? 'Business';
     final title = post['title']?.toString() ?? '';
     final description = (post['short_description'] ?? post['description'] ?? '').toString();
     return Card(
@@ -132,7 +124,7 @@ class _CommunityPostCard extends StatelessWidget {
             trailing: PopupMenuButton<String>(
               onSelected: (value) async {
                 if (value == 'share') {
-                  final handle = business['public_handle']?.toString();
+                  final handle = post['public_handle']?.toString();
                   final url = handle != null && handle.isNotEmpty
                       ? 'https://www.twimzi.com/@$handle'
                       : 'https://www.twimzi.com/business/${post['business_id']}';
