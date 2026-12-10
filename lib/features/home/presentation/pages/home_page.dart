@@ -13,6 +13,7 @@ import '../../../search/presentation/pages/search_page.dart';
 import '../../../search/presentation/providers/search_provider.dart';
 import '../../../product/data/models/product_model.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
@@ -170,6 +171,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                   onTap: () => _menuPush(sheetContext, const FavoritesPage())),
                 _MenuItem(icon: Icons.forum_outlined, title: 'Community',
                   onTap: () => _menuNavigate(sheetContext, 2)),
+                _MenuItem(icon: Icons.chat_bubble_outline_rounded, title: 'Messages',
+                  subtitle: 'Your live conversations',
+                  onTap: () => _menuPush(sheetContext, const ChatPage())),
               ]),
               _MenuSection(title: 'MY WORKSPACE', children: [
                 _MenuItem(icon: Icons.storefront_outlined, title: 'My businesses',
@@ -442,7 +446,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   builder: (_) => const OffersPage(),
                 ));
               } else if (item == 'Community') {
-                setState(() => _currentIndex = 3);
+                setState(() => _currentIndex = 2);
               } else if (item == 'Saved') {
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const FavoritesPage(),
