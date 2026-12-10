@@ -1505,16 +1505,135 @@ class _HomeStoryViewerState extends State<_HomeStoryViewer> {
   }
 }
 
-class _HomePostCard extends StatelessWidget {
+class _HomePostCard extends StatefulWidget {
   const _HomePostCard({required this.post});
   final Map<String, dynamic> post;
 
   @override
+  State<_HomePostCard> createState() => _HomePostCardState();
+}
+
+class _HomePostCardState extends State<_HomePostCard> {
+  final _client = Supabase.instance.client;
+  bool _liked = false;
+  bool _saved = false;
+  bool _busy = false;
+  late int _likes;
+  late int _saves;
+  late int _shares;
+
+  String get _postId => widget.post['id'].toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _likes = (widget.post['like_count'] as num?)?.toInt() ?? 0;
+    _saves = (widget.post['save_count'] as num?)?.toInt() ?? 0;
+    _shares = (widget.post['share_count'] as num?)?.toInt() ?? 0;
+    _loadInteractionState();
+  }
+
+  Future<void> _loadInteractionState() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final results = await Future.wait([
+        _client.from('business_post_likes').select('id')
+            .eq('post_id', _postId).eq('profile_id', user.id).maybeSingle(),
+        _client.rpc('is_business_post_saved', params: {'p_post_id': _postId}),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _liked = results[0] != null;
+        _saved = results[1] == true;
+      });
+    } catch (_) {}
+  }
+
+  Future<bool> _requireUser() async {
+    if (_client.auth.currentUser != null) return true;
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sign in to interact with community posts.')),
+    );
+    return false;
+  }
+
+  Future<void> _toggleLike() async {
+    if (_busy || !await _requireUser()) return;
+    setState(() => _busy = true);
+    try {
+      final userId = _client.auth.currentUser!.id;
+      await _client.rpc(_liked ? 'unlike_business_post' : 'like_business_post',
+          params: {'p_post_id': _postId, 'p_profile_id': userId});
+      final count = await _client.rpc('get_business_post_likes_count',
+          params: {'p_post_id': _postId});
+      if (mounted) setState(() {
+        _liked = !_liked;
+        _likes = (count as num?)?.toInt() ?? _likes;
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Like could not be updated: $error')),
+      );
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _toggleSave() async {
+    if (_busy || !await _requireUser()) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc(_saved ? 'unsave_business_post' : 'save_business_post',
+          params: {'p_post_id': _postId});
+      final count = await _client.rpc('get_business_post_save_count',
+          params: {'p_post_id': _postId});
+      if (mounted) setState(() {
+        _saved = !_saved;
+        _saves = (count as num?)?.toInt() ?? _saves;
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Save could not be updated: $error')),
+      );
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _sharePost() async {
+    if (_busy || !await _requireUser()) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc('share_business_post', params: {
+        'p_post_id': _postId, 'p_share_type': 'internal',
+      });
+      final count = await _client.rpc('get_business_post_share_count',
+          params: {'p_post_id': _postId});
+      if (mounted) setState(() => _shares = (count as num?)?.toInt() ?? _shares);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Post shared to your Twimzi activity.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Post could not be shared: $error')),
+      );
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _openComments() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PostCommentsSheet(postId: _postId),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     final title = post['title']?.toString() ?? '';
     final description = (post['short_description'] ?? post['description'] ?? '').toString();
     final imageUrl = post['image_url']?.toString();
     final date = DateTime.tryParse((post['published_at'] ?? post['created_at']).toString()) ?? DateTime.now();
+    final commentCount = (post['comment_count'] as num?)?.toInt() ?? 0;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
@@ -1540,8 +1659,7 @@ class _HomePostCard extends StatelessWidget {
           ]),
           if (title.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontWeight: FontWeight.w800)),
+            Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           ],
           if (description.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -1562,25 +1680,139 @@ class _HomePostCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const Divider(height: 22),
           Row(children: [
-            const Icon(Icons.favorite_border_rounded, size: 17, color: TwimziColors.textSecondary),
-            const SizedBox(width: 4),
-            Text((post['like_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(width: 16),
-            const Icon(Icons.mode_comment_outlined, size: 17, color: TwimziColors.textSecondary),
-            const SizedBox(width: 4),
-            Text((post['comment_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(width: 16),
-            const Icon(Icons.share_outlined, size: 17, color: TwimziColors.textSecondary),
-            const SizedBox(width: 4),
-            Text((post['share_count'] ?? 0).toString(), style: Theme.of(context).textTheme.labelSmall),
+            _PostAction(icon: _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              label: '$_likes', active: _liked, onTap: _toggleLike),
+            _PostAction(icon: Icons.mode_comment_outlined, label: '$commentCount', onTap: _openComments),
+            _PostAction(icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              label: '$_saves', active: _saved, onTap: _toggleSave),
+            _PostAction(icon: Icons.share_outlined, label: '$_shares', onTap: _sharePost),
           ]),
+          if (_busy) const LinearProgressIndicator(minHeight: 2),
         ]),
       ),
     );
   }
 }
+
+class _PostAction extends StatelessWidget {
+  const _PostAction({required this.icon, required this.label, required this.onTap, this.active = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+  @override
+  Widget build(BuildContext context) => Expanded(child: InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(10),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 18, color: active ? Colors.red : TwimziColors.textSecondary),
+        const SizedBox(width: 5),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ]),
+    ),
+  ));
+}
+
+class _PostCommentsSheet extends StatefulWidget {
+  const _PostCommentsSheet({required this.postId});
+  final String postId;
+  @override
+  State<_PostCommentsSheet> createState() => _PostCommentsSheetState();
+}
+
+class _PostCommentsSheetState extends State<_PostCommentsSheet> {
+  final _client = Supabase.instance.client;
+  final _controller = TextEditingController();
+  late Future<List<Map<String, dynamic>>> _comments;
+  bool _sending = false;
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final rows = await _client.rpc('get_public_business_post_comments',
+      params: {'p_post_id': widget.postId, 'p_limit': 50, 'p_offset': 0});
+    return (rows as List).cast<Map<String, dynamic>>();
+  }
+
+  @override
+  void initState() { super.initState(); _comments = _load(); }
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+
+  Future<void> _send() async {
+    final user = _client.auth.currentUser;
+    final value = _controller.text.trim();
+    if (user == null || value.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await _client.from('business_post_comments').insert({
+        'post_id': widget.postId,
+        'profile_id': user.id,
+        'comment': value,
+        'created_by': user.id,
+        'status': 'active',
+      });
+      _controller.clear();
+      setState(() => _comments = _load());
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Comment could not be sent: $error')),
+      );
+    } finally { if (mounted) setState(() => _sending = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(height: MediaQuery.of(context).size.height * .72,
+        child: Column(children: [
+          Padding(padding: const EdgeInsets.all(16),
+            child: Text('Comments', style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _comments,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError) return Center(child: Text('Comments unavailable: ${snapshot.error}'));
+              final rows = snapshot.data ?? [];
+              if (rows.isEmpty) return const Center(child: Text('Be the first to comment.'));
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: rows.length,
+                separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (context, index) {
+                  final row = rows[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                    title: Text(row['comment']?.toString() ?? ''),
+                    subtitle: Text(_homeTimeAgo(DateTime.tryParse(row['created_at']?.toString() ?? '') ?? DateTime.now())),
+                  );
+                },
+              );
+            },
+          )),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Row(children: [
+              Expanded(child: TextField(
+                controller: _controller,
+                minLines: 1, maxLines: 3,
+                decoration: const InputDecoration(hintText: 'Write a comment...', border: OutlineInputBorder()),
+              )),
+              const SizedBox(width: 8),
+              IconButton.filled(onPressed: _sending ? null : _send,
+                icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send_rounded)),
+            ]),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
 
 String _homeTimeAgo(DateTime date) {
   final d = DateTime.now().difference(date);
