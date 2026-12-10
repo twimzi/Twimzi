@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
+import '../../../business/presentation/pages/business_detail_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
