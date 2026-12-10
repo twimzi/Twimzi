@@ -325,7 +325,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                 title: 'Add a product',
                 subtitle: 'Manage products from your business dashboard',
                 onTap: () {
-                  Navigator.pop(sheetContext);
                   _openBusinessProducts(sheetContext);
                 },
               ),
