@@ -106,6 +106,19 @@ class SelectedLocationController extends StateNotifier<SelectedLocation?> {
       throw Exception('We could not find that location. Check the city and state.');
     }
     final match = matches.first;
+    final placemarks = await placemarkFromCoordinates(
+      match.latitude,
+      match.longitude,
+    );
+    if (placemarks.isNotEmpty) {
+      final resolvedState = (placemarks.first.administrativeArea ?? '').trim();
+      final resolvedCountry = (placemarks.first.country ?? '').trim().toLowerCase();
+      if (resolvedCountry != 'india' ||
+          (resolvedState.isNotEmpty &&
+              resolvedState.toLowerCase() != stateName.trim().toLowerCase())) {
+        throw Exception('The selected city does not match the selected state.');
+      }
+    }
     return saveLocation(
       city: city.trim(),
       stateName: stateName.trim(),
