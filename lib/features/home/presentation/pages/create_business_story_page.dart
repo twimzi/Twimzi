@@ -7,7 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../media/presentation/providers/media_provider.dart';
-import '../../home/presentation/widgets/business_stories_strip.dart';
+import '../widgets/business_stories_strip.dart';
 
 class CreateBusinessStoryPage extends ConsumerStatefulWidget {
   const CreateBusinessStoryPage({super.key});
