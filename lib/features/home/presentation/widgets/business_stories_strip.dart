@@ -2,77 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-final _activeBusinessStoriesProvider =
+final activeBusinessStoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final now = DateTime.now().toUtc().toIso8601String();
-  final rows = await Supabase.instance.client
-      .from('business_stories')
-      .select('id,business_id,caption,created_at,expires_at,media_id')
-      .eq('is_active', true)
-      .isFilter('deleted_at', null)
-      .gt('expires_at', now)
-      .order('created_at', ascending: false)
-      .limit(60);
-
-  final stories = (rows as List).cast<Map<String, dynamic>>();
+  final response = await Supabase.instance.client.rpc(
+    'get_public_business_stories_v2',
+    params: {'p_limit': 50},
+  );
+  final stories = (response as List).cast<Map<String, dynamic>>();
   if (stories.isEmpty) return const [];
 
-  final businessIds = stories.map((e) => e['business_id'].toString()).toSet().toList();
-  final businesses = await Supabase.instance.client
-      .from('businesses')
-      .select('id,business_name')
-      .inFilter('id', businessIds)
-      .eq('is_active', true)
-      .isFilter('deleted_at', null);
-
-  final businessMap = {
-    for (final business in (businesses as List).cast<Map<String, dynamic>>())
-      business['id'].toString(): business['business_name']?.toString() ?? 'Business',
-  };
-
-  final mediaIds = stories
-      .map((e) => e['media_id'])
-      .whereType<String>()
-      .toSet()
-      .toList();
-  final mediaRows = mediaIds.isEmpty
-      ? <Map<String, dynamic>>[]
-      : (await Supabase.instance.client
-          .from('media')
-          .select('id,bucket_name,object_path,is_public')
-          .inFilter('id', mediaIds)
-           as List)
-          .cast<Map<String, dynamic>>();
-  final mediaMap = {for (final item in mediaRows) item['id'].toString(): item};
+  final resolved = await Future.wait(stories.map((story) async {
+    try {
+      final mediaResponse = await Supabase.instance.client.functions.invoke(
+        'upload-media',
+        body: {'action': 'getUrl', 'mediaId': story['media_id']},
+      );
+      final data = mediaResponse.data;
+      final imageUrl = mediaResponse.status >= 200 &&
+              mediaResponse.status < 300 &&
+              data is Map
+          ? data['publicUrl']?.toString()
+          : null;
+      return {...story, 'image_url': imageUrl};
+    } catch (_) {
+      return {...story, 'image_url': null};
+    }
+  }));
 
   final grouped = <String, List<Map<String, dynamic>>>{};
-  for (final story in stories) {
-    final businessId = story['business_id'].toString();
-    if (!businessMap.containsKey(businessId)) continue;
-    final media = mediaMap[story['media_id']?.toString()];
-    String? imageUrl;
-    if (media != null) {
-      final storage = Supabase.instance.client.storage.from(
-        media['bucket_name'].toString(),
-      );
-      if (media['is_public'] == true) {
-        imageUrl = storage.getPublicUrl(media['object_path'].toString());
-      } else {
-        final signed = await storage.createSignedUrl(
-          media['object_path'].toString(), 3600,
-        );
-        imageUrl = signed;
-      }
-    }
-    grouped.putIfAbsent(businessId, () => []).add({
-      ...story,
-      'business_name': businessMap[businessId],
-      'image_url': imageUrl,
-    });
+  for (final story in resolved) {
+    grouped.putIfAbsent(story['business_id'].toString(), () => []).add(story);
   }
   return grouped.entries.map((entry) => {
     'business_id': entry.key,
-    'business_name': businessMap[entry.key],
+    'business_name': entry.value.first['business_name'],
     'image_url': entry.value.first['image_url'],
     'stories': entry.value,
   }).toList(growable: false);
@@ -85,7 +48,7 @@ class BusinessStoriesStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stories = ref.watch(_activeBusinessStoriesProvider);
+    final stories = ref.watch(activeBusinessStoriesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -103,7 +66,7 @@ class BusinessStoriesStrip extends ConsumerWidget {
             error: (_, __) => const Center(child: Text('Stories are temporarily unavailable')),
             data: (items) => ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: items.length + 1,
+              itemCount: items.length + (onAddStory == null ? 0 : 1),
               separatorBuilder: (_, __) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
                 if (index == 0) {
