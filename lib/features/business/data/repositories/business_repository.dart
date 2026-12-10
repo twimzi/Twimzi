@@ -57,11 +57,11 @@ class BusinessRepository {
       'p_limit': 100,
       'p_offset': 0,
     });
-    final publicBusiness = (publicRows as List)
+    final matches = (publicRows as List)
         .cast<Map<String, dynamic>>()
         .where((row) => row['id'].toString() == id)
-        .firstOrNull;
-    if (publicBusiness != null) return BusinessModel.fromJson(publicBusiness);
+        .toList(growable: false);
+    if (matches.isNotEmpty) return BusinessModel.fromJson(matches.first);
 
     final ownBusiness = await _client.from('businesses')
         .select().eq('id', id).single();
