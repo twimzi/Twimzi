@@ -74,7 +74,7 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
-              if (Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId) ...[
+              if (item.ownerProfileId.isNotEmpty && Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId) ...[
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
