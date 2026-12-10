@@ -13,6 +13,8 @@ import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
 import '../pages/nearby_businesses_page.dart';
+import 'create_business_post_page.dart';
+import 'create_business_story_page.dart';
 import '../providers/nearby_business_provider.dart';
 import '../providers/selected_location_provider.dart';
 import '../widgets/business_stories_strip.dart';
@@ -100,7 +102,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share an update with your community',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Post creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateBusinessPostPage()));
                 },
               ),
               _CreateAction(
@@ -109,7 +111,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share a 24-hour business story',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Story creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateBusinessStoryPage()));
                 },
               ),
               _CreateAction(
@@ -234,7 +236,11 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
           const SizedBox(height: 14),
-          const BusinessStoriesStrip(),
+          BusinessStoriesStrip(
+            onAddStory: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CreateBusinessStoryPage()),
+            ),
+          ),
           const SizedBox(height: 18),
           _QuickShortcuts(
             onTap: (item) {
