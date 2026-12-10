@@ -58,6 +58,7 @@ class _NearbyBusinessesPageState extends ConsumerState<NearbyBusinessesPage> {
     setState(() {
       _activeLocation = location;
       _loading = true;
+      _loadingMore = false;
       _error = null;
       _items.clear();
       _hasMore = true;
