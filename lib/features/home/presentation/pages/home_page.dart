@@ -17,6 +17,8 @@ import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../community/presentation/pages/community_composer_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
+import '../../../product/presentation/pages/products_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../profile/presentation/pages/change_password_page.dart';
 import 'twimzi_hub_pages.dart';
@@ -163,6 +165,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 _MenuItem(icon: Icons.search_rounded, title: 'Search everything',
                   subtitle: 'Businesses, products and services',
                   onTap: () => _menuNavigate(sheetContext, 1)),
+                _MenuItem(icon: Icons.inventory_2_outlined, title: 'Products catalogue',
+                  subtitle: 'Browse products from approved businesses',
+                  onTap: () => _menuPush(sheetContext, const ProductsPage())),
+                _MenuItem(icon: Icons.handyman_outlined, title: 'Services catalogue',
+                  subtitle: 'Browse services from approved businesses',
+                  onTap: () => _menuPush(sheetContext, const ServiceListPage())),
                 _MenuItem(icon: Icons.local_offer_outlined, title: 'Offers',
                   onTap: () => _menuPush(sheetContext, const OffersPage())),
                 _MenuItem(icon: Icons.bookmark_border_rounded, title: 'Saved',
@@ -460,6 +468,14 @@ class _HomePageState extends ConsumerState<HomePage> {
               } else if (item == 'Saved') {
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const FavoritesPage(),
+                ));
+              } else if (item == 'Products') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ProductsPage(),
+                ));
+              } else if (item == 'Services') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ServiceListPage(),
                 ));
               } else {
                 setState(() => _currentIndex = 1);
