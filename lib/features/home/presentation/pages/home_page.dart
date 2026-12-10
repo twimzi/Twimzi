@@ -1537,15 +1537,14 @@ class _HomePostCardState extends State<_HomePostCard> {
     final user = _client.auth.currentUser;
     if (user == null) return;
     try {
-      final results = await Future.wait([
-        _client.from('business_post_likes').select('id')
-            .eq('post_id', _postId).eq('profile_id', user.id).maybeSingle(),
-        _client.rpc('is_business_post_saved', params: {'p_post_id': _postId}),
-      ]);
+      final likeRow = await _client.from('business_post_likes').select('id')
+          .eq('post_id', _postId).eq('profile_id', user.id).maybeSingle();
+      final saved = await _client.rpc('is_business_post_saved',
+          params: {'p_post_id': _postId});
       if (!mounted) return;
       setState(() {
-        _liked = results[0] != null;
-        _saved = results[1] == true;
+        _liked = likeRow != null;
+        _saved = saved == true;
       });
     } catch (_) {}
   }
