@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -198,7 +199,19 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrentLocation(showErrors: false));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreLocation());
+  }
+
+  Future<void> _restoreLocation() async {
+    final preferences = await SharedPreferences.getInstance();
+    final latitude = preferences.getDouble('twimzi.discovery.latitude');
+    final longitude = preferences.getDouble('twimzi.discovery.longitude');
+    final label = preferences.getString('twimzi.discovery.label');
+    if (latitude != null && longitude != null && mounted) {
+      setState(() { _latitude = latitude; _longitude = longitude; _locationLabel = label ?? 'Saved location'; });
+      return;
+    }
+    await _loadCurrentLocation(showErrors: false);
   }
 
   Future<void> _loadCurrentLocation({bool showErrors = true}) async {
@@ -237,6 +250,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         _longitude = position.longitude;
         _locationLabel = label;
       });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setDouble('twimzi.discovery.latitude', position.latitude);
+      await preferences.setDouble('twimzi.discovery.longitude', position.longitude);
+      await preferences.setString('twimzi.discovery.label', label);
     } catch (error) {
       if (showErrors && mounted) _showMessage('Could not detect location: $error');
     } finally {
@@ -296,6 +313,10 @@ class _HomePageState extends ConsumerState<HomePage> {
       } catch (_) {}
       if (!mounted) return;
       setState(() { _latitude = point.latitude; _longitude = point.longitude; _locationLabel = label; });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setDouble('twimzi.discovery.latitude', point.latitude);
+      await preferences.setDouble('twimzi.discovery.longitude', point.longitude);
+      await preferences.setString('twimzi.discovery.label', label);
     } catch (error) {
       if (mounted) _showMessage('Location could not be found: $error');
     } finally {
@@ -589,7 +610,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
-          _StoriesTopStrip(stories: stories, onSeeAll: () => setState(() => _currentIndex = 2)),
+          _StoriesTopStrip(stories: stories, onSeeAll: () => setState(() => _currentIndex = 2), onRetry: () => ref.invalidate(_homeStoriesProvider)),
           const SizedBox(height: 18),
           _QuickShortcuts(
             onTap: (item) {
@@ -1042,9 +1063,10 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _StoriesTopStrip extends StatelessWidget {
-  const _StoriesTopStrip({required this.stories, required this.onSeeAll});
+  const _StoriesTopStrip({required this.stories, required this.onSeeAll, required this.onRetry});
   final AsyncValue<List<Map<String, dynamic>>> stories;
   final VoidCallback onSeeAll;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1052,7 +1074,7 @@ class _StoriesTopStrip extends StatelessWidget {
     const SizedBox(height: 8),
     stories.when(
       loading: () => const _LoadingStrip(height: 104),
-      error: (error, stack) => _InlineState(message: 'Stories could not be loaded.', onRetry: () {}),
+      error: (error, stack) => _InlineState(message: 'Stories could not be loaded.', onRetry: onRetry),
       data: (items) => items.isEmpty
         ? const _EmptyStrip(icon: Icons.auto_stories_outlined, title: 'No active stories yet',
             subtitle: 'Fresh business stories will appear here for 24 hours.')
