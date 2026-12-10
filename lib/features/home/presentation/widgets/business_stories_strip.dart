@@ -64,27 +64,34 @@ class BusinessStoriesStrip extends ConsumerWidget {
                 child: CircularProgressIndicator(strokeWidth: 2)),
             ),
             error: (_, __) => const Center(child: Text('Stories are temporarily unavailable')),
-            data: (items) => ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: items.length + (onAddStory == null ? 0 : 1),
-              separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _StoryAvatar(
-                    name: 'Your story',
-                    imageUrl: null,
-                    isAdd: true,
-                    onTap: onAddStory,
-                  );
-                }
-                final story = items[index - 1];
-                return _StoryAvatar(
-                  name: story['business_name'].toString(),
-                  imageUrl: story['image_url'] as String?,
-                  onTap: () => _showStory(context, (items[index - 1]['stories'] as List).cast<Map<String, dynamic>>(), 0),
-                );
-              },
-            ),
+            data: (items) => items.isEmpty && onAddStory == null
+                ? const Center(child: Text('No active stories yet'))
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length + (onAddStory == null ? 0 : 1),
+                    separatorBuilder: (_, __) => const SizedBox(width: 14),
+                    itemBuilder: (context, index) {
+                      if (onAddStory != null && index == 0) {
+                        return _StoryAvatar(
+                          name: 'Your story',
+                          imageUrl: null,
+                          isAdd: true,
+                          onTap: onAddStory,
+                        );
+                      }
+                      final storyIndex = onAddStory == null ? index : index - 1;
+                      final story = items[storyIndex];
+                      return _StoryAvatar(
+                        name: story['business_name'].toString(),
+                        imageUrl: story['image_url'] as String?,
+                        onTap: () => _showStory(
+                          context,
+                          (story['stories'] as List).cast<Map<String, dynamic>>(),
+                          0,
+                        ),
+                      );
+                    },
+                  ),
           ),
         ),
       ],
