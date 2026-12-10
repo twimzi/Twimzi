@@ -12,6 +12,7 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
+import '../pages/nearby_businesses_page.dart';
 import '../providers/nearby_business_provider.dart';
 import '../providers/selected_location_provider.dart';
 import '../widgets/business_stories_strip.dart';
@@ -126,7 +127,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Publish an offer for your customers',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage()));
                 },
               ),
             ],
@@ -283,8 +284,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 24),
           _SectionHeading(
             title: 'Nearby businesses',
-            action: 'Explore',
-            onAction: () => setState(() => _currentIndex = 1),
+            action: 'See all',
+            onAction: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NearbyBusinessesPage())),
           ),
           const SizedBox(height: 12),
           nearbyBusinesses.when(
