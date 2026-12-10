@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-final _communityPostsProvider =
+final communityPostsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client.rpc(
     'get_public_business_community_feed',
@@ -20,14 +20,14 @@ class CommunityPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final posts = ref.watch(_communityPostsProvider);
+    final posts = ref.watch(communityPostsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Community'),
         actions: [
           IconButton(
             tooltip: 'Refresh feed',
-            onPressed: () => ref.invalidate(_communityPostsProvider),
+            onPressed: () => ref.invalidate(communityPostsProvider),
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -44,7 +44,7 @@ class CommunityPage extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const Text('Community feed could not be loaded.'),
                 TextButton(
-                  onPressed: () => ref.invalidate(_communityPostsProvider),
+                  onPressed: () => ref.invalidate(communityPostsProvider),
                   child: const Text('Try again'),
                 ),
               ],
@@ -59,7 +59,7 @@ class CommunityPage extends ConsumerWidget {
                 ),
               )
             : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(_communityPostsProvider),
+                onRefresh: () async => ref.invalidate(communityPostsProvider),
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   itemCount: items.length,
@@ -71,7 +71,7 @@ class CommunityPage extends ConsumerWidget {
                       context.push('/business/$businessId');
                     },
                     onOpenPost: () => _showPostDetails(context, items[index]),
-                    onRefresh: () => ref.invalidate(_communityPostsProvider),
+                    onRefresh: () => ref.invalidate(communityPostsProvider),
                   ),
                 ),
               ),
