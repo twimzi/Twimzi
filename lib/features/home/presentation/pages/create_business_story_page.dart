@@ -105,11 +105,15 @@ class _CreateBusinessStoryPageState extends ConsumerState<CreateBusinessStoryPag
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text('Your businesses could not be loaded.')),
         data: (items) {
-          if (items.isEmpty) {
+          final eligible = items.where((business) =>
+            business.businessStatus.toLowerCase() == 'approved' &&
+            business.isActive && business.deletedAt == null
+          ).toList(growable: false);
+          if (eligible.isEmpty) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('Create a business profile before adding a story.'),
+                child: Text('You need an approved, active business profile before adding a story.'),
               ),
             );
           }
@@ -123,7 +127,7 @@ class _CreateBusinessStoryPageState extends ConsumerState<CreateBusinessStoryPag
                   labelText: 'Share story as',
                   border: OutlineInputBorder(),
                 ),
-                items: items.map((business) => DropdownMenuItem(
+                items: eligible.map((business) => DropdownMenuItem(
                   value: business.id,
                   child: Text(business.businessName, overflow: TextOverflow.ellipsis),
                 )).toList(),
