@@ -127,6 +127,26 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    if (action === "getUrls") {
+      const mediaIds = Array.isArray(body.mediaIds)
+        ? [...new Set(body.mediaIds.filter((id: unknown) => typeof id === "string"))].slice(0, 100)
+        : [];
+      if (mediaIds.length === 0) return json({ success: true, urls: {} });
+      const { data: mediaRows, error: mediaRowsError } = await supabase
+        .from("media")
+        .select("id, object_path")
+        .in("id", mediaIds)
+        .eq("is_public", true);
+      if (mediaRowsError) throw mediaRowsError;
+      const urls = Object.fromEntries(
+        (mediaRows ?? []).map((media) => [
+          media.id,
+          objectUrl(publicBase, media.object_path),
+        ]),
+      );
+      return json({ success: true, urls });
+    }
+
     if (action === "getUrl" || action === "delete") {
       const mediaId = typeof body.mediaId === "string" ? body.mediaId : "";
       if (!mediaId) return json({ error: "A media ID is required." }, 400);
