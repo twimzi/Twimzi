@@ -29,7 +29,7 @@ final _homeCategoriesProvider =
       .eq('is_active', true)
       .isFilter('deleted_at', null)
       .order('sort_order')
-      .limit(12);
+      ;
   return (response as List).cast<Map<String, dynamic>>();
 });
 
