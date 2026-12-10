@@ -296,7 +296,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share an update with your community',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  Navigator.of(context).push(MaterialPageRoute<void>(
+                  Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
                     builder: (_) => const CommunityComposerPage(isStory: false),
                   )).then((created) {
                     if (created == true) {
@@ -311,7 +311,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share a 24-hour business story',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  Navigator.of(context).push(MaterialPageRoute<void>(
+                  Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
                     builder: (_) => const CommunityComposerPage(isStory: true),
                   )).then((created) {
                     if (created == true) {
