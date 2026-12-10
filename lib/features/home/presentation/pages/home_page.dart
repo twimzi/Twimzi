@@ -72,6 +72,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   Future<void> _refresh() async {
     ref.invalidate(businessesProvider);
     ref.invalidate(nearbyBusinessesProvider);
+    ref.invalidate(activeBusinessStoriesProvider);
     ref.invalidate(_homeCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
     await Future.wait([
