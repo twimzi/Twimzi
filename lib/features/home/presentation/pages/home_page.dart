@@ -1226,8 +1226,26 @@ IconData _homeCategoryIcon(String iconName, String categoryName) {
   if (key.contains('agri') || key.contains('farm')) {
     return Icons.agriculture_rounded;
   }
-  if (key.contains('professional') || key.contains('legal') || key.contains('finance')) {
-    return Icons.business_center_rounded;
+  if (key.contains('manufactur') || key.contains('industrial') || key.contains('factory')) {
+    return Icons.factory_rounded;
+  }
+  if (key.contains('construction') || key.contains('building') || key.contains('hardware')) {
+    return Icons.construction_rounded;
+  }
+  if (key.contains('professional') || key.contains('legal') || key.contains('law')) {
+    return Icons.gavel_rounded;
+  }
+  if (key.contains('finance') || key.contains('account') || key.contains('bank')) {
+    return Icons.account_balance_rounded;
+  }
+  if (key.contains('logistic') || key.contains('transport') || key.contains('delivery')) {
+    return Icons.local_shipping_rounded;
+  }
+  if (key.contains('pet') || key.contains('vet')) {
+    return Icons.pets_rounded;
+  }
+  if (key.contains('sport') || key.contains('fitness') || key.contains('gym')) {
+    return Icons.fitness_center_rounded;
   }
   if (key.contains('shopping') || key.contains('retail') || key.contains('store')) {
     return Icons.shopping_bag_rounded;
