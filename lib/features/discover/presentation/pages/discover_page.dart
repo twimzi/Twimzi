@@ -36,7 +36,7 @@ IconData _discoverIcon(String? value) {
     case 'wholesale': return Icons.inventory_2_rounded;
     default: return Icons.storefront_rounded;
   }
-}}
+}
 
 class DiscoverPage extends ConsumerWidget {
   const DiscoverPage({super.key});
