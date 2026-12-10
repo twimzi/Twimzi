@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "com.twimzi.app"
-    compileSdk = flutter.compileSdkVersion
+    // AndroidX dependencies used by geocoding_android require API 34+.
+    // Keep compileSdk independent from targetSdk so this does not opt users
+    // into new Android runtime behavior.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -27,8 +30,8 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // TODO: Add your own release signing config.
+            // Debug signing is retained so local release runs continue to work.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
