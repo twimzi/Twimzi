@@ -69,44 +69,41 @@ final _homeProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
 
 final _homePostsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = Supabase.instance.client;
-  final businessRows = await client.rpc('get_public_businesses', params: {
-    'p_search': null, 'p_limit': 24, 'p_offset': 0,
+  final rows = await client.rpc('get_public_business_feed', params: {
+    'p_limit': 48,
+    'p_offset': 0,
   });
-  final businesses = (businessRows as List).cast<Map<String, dynamic>>();
-  final results = await Future.wait(businesses.map((business) async {
-    final rows = await client.rpc('get_public_business_posts', params: {
-      'p_business_id': business['id'], 'p_limit': 8, 'p_offset': 0,
-    });
-    return (rows as List).cast<Map<String, dynamic>>().map((post) => {
-      ...post,
-      'business_name': business['business_name'] ?? 'Business',
-    }).toList();
-  }));
-  final posts = results.expand((rows) => rows).toList();
+  final posts = (rows as List).cast<Map<String, dynamic>>();
   final ids = posts.map((post) => post['id']).whereType<String>().toList();
   if (ids.isNotEmpty) {
     final links = await client.from('business_post_media')
-        .select('post_id,media_id,sort_order').inFilter('post_id', ids)
-        .eq('is_active', true).order('sort_order');
-    final mediaIds = (links as List).map((row) => row['media_id'])
-        .whereType<String>().toSet().toList();
+        .select('post_id,media_id,sort_order')
+        .inFilter('post_id', ids)
+        .eq('is_active', true)
+        .order('sort_order');
+    final mediaIds = (links as List)
+        .map((row) => row['media_id'])
+        .whereType<String>()
+        .toSet()
+        .toList();
     if (mediaIds.isNotEmpty) {
       final mediaRows = await client.from('media')
           .select('id,object_path,mime_type,is_public')
-          .inFilter('id', mediaIds).eq('is_public', true);
+          .inFilter('id', mediaIds)
+          .eq('is_public', true);
       final mediaById = {
         for (final media in (mediaRows as List).cast<Map<String, dynamic>>())
           media['id']: media,
       };
       final imageByPost = <String, String>{};
       for (final link in (links as List).cast<Map<String, dynamic>>()) {
-        final id = link['post_id']?.toString();
+        final postId = link['post_id']?.toString();
         final media = mediaById[link['media_id']];
-        final path = media?['object_path']?.toString();
-        if (id != null && path != null &&
+        final objectPath = media?['object_path']?.toString();
+        if (postId != null && objectPath != null &&
             (media?['mime_type']?.toString() ?? '').startsWith('image/')) {
-          imageByPost.putIfAbsent(id, () =>
-              'https://twimzi-media.twimziofficial.workers.dev/media/$path');
+          imageByPost.putIfAbsent(postId, () =>
+              'https://twimzi-media.twimziofficial.workers.dev/media/$objectPath');
         }
       }
       for (final post in posts) {
@@ -114,16 +111,7 @@ final _homePostsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asyn
       }
     }
   }
-  posts.sort((a, b) {
-    final pinned = (b['is_pinned'] == true ? 1 : 0) - (a['is_pinned'] == true ? 1 : 0);
-    if (pinned != 0) return pinned;
-    final featured = (b['is_featured'] == true ? 1 : 0) - (a['is_featured'] == true ? 1 : 0);
-    if (featured != 0) return featured;
-    final ad = DateTime.tryParse((a['published_at'] ?? a['created_at']).toString()) ?? DateTime(2000);
-    final bd = DateTime.tryParse((b['published_at'] ?? b['created_at']).toString()) ?? DateTime(2000);
-    return bd.compareTo(ad);
-  });
-  return posts.take(48).toList(growable: false);
+  return posts;
 });
 
 final _homeStoriesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
