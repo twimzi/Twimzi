@@ -83,10 +83,12 @@ class _BusinessServicesPage extends StatefulWidget {
 }
 
 class _BusinessServicesPageState extends State<_BusinessServicesPage> {
+  final _client = Supabase.instance.client;
   late Future<List<Map<String, dynamic>>> _future;
+  bool _saving = false;
 
-  Future<List<Map<String, dynamic>>> _load() => Supabase.instance.client.from('services')
-      .select('id,service_name,short_description,description,duration_minutes,price,is_featured,is_active,created_at')
+  Future<List<Map<String, dynamic>>> _load() => _client.from('services')
+      .select('id,service_name,short_description,description,duration_minutes,price,booking_required,home_service_available,is_featured,is_active,created_at')
       .eq('business_id', widget.businessId)
       .isFilter('deleted_at', null)
       .order('created_at', ascending: false);
@@ -96,35 +98,180 @@ class _BusinessServicesPageState extends State<_BusinessServicesPage> {
 
   Future<void> _refresh() async { setState(() => _future = _load()); await _future; }
 
+  String _slug(String value) => value.toLowerCase().trim()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-|-$'), '');
+
+  Future<void> _editService([Map<String, dynamic>? service]) async {
+    final formKey = GlobalKey<FormState>();
+    final name = TextEditingController(text: service?['service_name']?.toString() ?? '');
+    final short = TextEditingController(text: service?['short_description']?.toString() ?? '');
+    final description = TextEditingController(text: service?['description']?.toString() ?? '');
+    final price = TextEditingController(text: (service?['price'] ?? '').toString() == 'null' ? '' : (service?['price'] ?? '').toString());
+    final duration = TextEditingController(text: (service?['duration_minutes'] ?? '').toString() == 'null' ? '' : (service?['duration_minutes'] ?? '').toString());
+    var active = service?['is_active'] as bool? ?? true;
+    var featured = service?['is_featured'] as bool? ?? false;
+    var booking = service?['booking_required'] as bool? ?? false;
+    var homeService = service?['home_service_available'] as bool? ?? false;
+
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(builder: (context, setSheetState) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18, 8, 18, MediaQuery.of(context).viewInsets.bottom + 20),
+          child: Form(key: formKey, child: SingleChildScrollView(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(service == null ? 'Add service' : 'Edit service', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Service name'), validator: (v) => v == null || v.trim().isEmpty ? 'Service name is required.' : null),
+              const SizedBox(height: 10),
+              TextFormField(controller: short, decoration: const InputDecoration(labelText: 'Short description')),
+              const SizedBox(height: 10),
+              TextFormField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: TextFormField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (₹)'), validator: (v) => v != null && v.trim().isNotEmpty && double.tryParse(v.trim()) == null ? 'Enter a valid price.' : null)),
+                const SizedBox(width: 12),
+                Expanded(child: TextFormField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Duration (minutes)'), validator: (v) => v != null && v.trim().isNotEmpty && int.tryParse(v.trim()) == null ? 'Enter minutes.' : null)),
+              ]),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Active'), value: active, onChanged: (v) => setSheetState(() => active = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Featured'), value: featured, onChanged: (v) => setSheetState(() => featured = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Booking required'), value: booking, onChanged: (v) => setSheetState(() => booking = v)),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Home service available'), value: homeService, onChanged: (v) => setSheetState(() => homeService = v)),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: FilledButton(
+                onPressed: _saving ? null : () async {
+                  if (!formKey.currentState!.validate()) return;
+                  final user = _client.auth.currentUser;
+                  if (user == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in to manage services.')));
+                    return;
+                  }
+                  setState(() => _saving = true);
+                  try {
+                    final payload = <String, dynamic>{
+                      'service_name': name.text.trim(),
+                      'slug': '${_slug(name.text)}-${service == null ? DateTime.now().millisecondsSinceEpoch : service['id'].toString().substring(0, 8)}',
+                      'short_description': short.text.trim().isEmpty ? null : short.text.trim(),
+                      'description': description.text.trim().isEmpty ? null : description.text.trim(),
+                      'price': double.tryParse(price.text.trim()) ?? 0,
+                      'duration_minutes': int.tryParse(duration.text.trim()),
+                      'is_active': active,
+                      'is_featured': featured,
+                      'booking_required': booking,
+                      'home_service_available': homeService,
+                      'updated_by': user.id,
+                    };
+                    if (service == null) {
+                      payload.addAll({
+                        'business_id': widget.businessId,
+                        'service_code': 'SRV-${DateTime.now().microsecondsSinceEpoch}',
+                        'created_by': user.id,
+                        'keywords': <String>[],
+                        'hashtags': <String>[],
+                      });
+                      await _client.from('services').insert(payload);
+                    } else {
+                      await _client.from('services').update(payload)
+                        .eq('id', service['id']).eq('business_id', widget.businessId);
+                    }
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    await _refresh();
+                  } catch (error) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Service could not be saved: $error')),
+                    );
+                  } finally { if (mounted) setState(() => _saving = false); }
+                },
+                child: Text(_saving ? 'Saving...' : 'Save service'),
+              )),
+            ],
+          ))),
+        ),
+      )),
+    );
+    name.dispose(); short.dispose(); description.dispose(); price.dispose(); duration.dispose();
+  }
+
+  Future<void> _deleteService(Map<String, dynamic> service) async {
+    final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Delete service?'),
+      content: Text('“${service['service_name']}” will be removed from the active catalogue.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+      ],
+    ));
+    if (confirm != true) return;
+    try {
+      await _client.from('services').update({
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        'is_active': false,
+        'updated_by': _client.auth.currentUser?.id,
+      }).eq('id', service['id']).eq('business_id', widget.businessId);
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Service could not be deleted: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.businessName, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => _editService(),
+      icon: const Icon(Icons.add_rounded),
+      label: const Text('Add service'),
+    ),
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _HubError(message: 'Services could not be loaded. Check your connection and access permissions.', onRetry: _refresh);
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const _HubEmpty(icon: Icons.handyman_outlined, title: 'No services yet', message: 'This business has no service records in Twimzi.');
+        if (items.isEmpty) return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
+            SizedBox(height: 180),
+            _HubEmpty(icon: Icons.handyman_outlined, title: 'No services yet', message: 'Add your first service to publish it for customers.'),
+          ]),
+        );
         return RefreshIndicator(
           onRefresh: _refresh,
           child: ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final item = items[index];
-              final price = (item['price'] as num?)?.toDouble();
+              final price = (item['price'] as num?)?.toDouble() ?? 0;
               return Card(child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.handyman_outlined)),
+                leading: CircleAvatar(backgroundColor: const Color(0xFFE1F3F0),
+                  child: Icon(Icons.handyman_outlined, color: Theme.of(context).colorScheme.primary)),
                 title: Text(item['service_name']?.toString() ?? 'Service'),
                 subtitle: Text([
                   if ((item['short_description'] ?? '').toString().isNotEmpty) item['short_description'].toString(),
-                  if (price != null) '₹${price.toStringAsFixed(0)}',
+                  '₹${price.toStringAsFixed(0)}',
                   if ((item['duration_minutes'] as num?) != null) '${item['duration_minutes']} min',
                   item['is_active'] == true ? 'Active' : 'Inactive',
                 ].join(' • '), maxLines: 3, overflow: TextOverflow.ellipsis),
-                trailing: item['is_featured'] == true ? const Icon(Icons.star_rounded, color: Colors.amber) : null,
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'edit') _editService(item);
+                    if (value == 'toggle') _client.from('services').update({
+                      'is_active': !(item['is_active'] == true),
+                      'updated_by': _client.auth.currentUser?.id,
+                    }).eq('id', item['id']).then((_) => _refresh());
+                    if (value == 'delete') _deleteService(item);
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'toggle', child: Text(item['is_active'] == true ? 'Deactivate' : 'Activate')),
+                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
                 onTap: () => showModalBottomSheet<void>(
                   context: context, showDragHandle: true,
                   builder: (context) => SafeArea(child: Padding(
@@ -134,6 +281,7 @@ class _BusinessServicesPageState extends State<_BusinessServicesPage> {
                       const SizedBox(height: 10),
                       Text((item['description'] ?? item['short_description'] ?? 'No description provided.').toString()),
                       const SizedBox(height: 12),
+                      Text('Price: ₹${price.toStringAsFixed(0)}'),
                       Text('Status: ${item['is_active'] == true ? 'Active' : 'Inactive'}'),
                     ]),
                   )),
