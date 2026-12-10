@@ -11,23 +11,25 @@ final activeBusinessStoriesProvider =
   final stories = (response as List).cast<Map<String, dynamic>>();
   if (stories.isEmpty) return const [];
 
-  final resolved = await Future.wait(stories.map((story) async {
-    try {
-      final mediaResponse = await Supabase.instance.client.functions.invoke(
-        'upload-media',
-        body: {'action': 'getUrl', 'mediaId': story['media_id']},
-      );
-      final data = mediaResponse.data;
-      final imageUrl = mediaResponse.status >= 200 &&
-              mediaResponse.status < 300 &&
-              data is Map
-          ? data['publicUrl']?.toString()
-          : null;
-      return {...story, 'image_url': imageUrl};
-    } catch (_) {
-      return {...story, 'image_url': null};
-    }
-  }));
+  final mediaIds = stories
+      .map((story) => story['media_id'].toString())
+      .toSet()
+      .toList(growable: false);
+  final mediaResponse = await Supabase.instance.client.functions.invoke(
+    'upload-media',
+    body: {'action': 'getUrls', 'mediaIds': mediaIds},
+  );
+  final mediaData = mediaResponse.data;
+  final urls = mediaResponse.status >= 200 &&
+          mediaResponse.status < 300 &&
+          mediaData is Map &&
+          mediaData['urls'] is Map
+      ? (mediaData['urls'] as Map).cast<String, dynamic>()
+      : <String, dynamic>{};
+  final resolved = stories.map((story) => {
+    ...story,
+    'image_url': urls[story['media_id'].toString()]?.toString(),
+  }).toList(growable: false);
 
   final grouped = <String, List<Map<String, dynamic>>>{};
   for (final story in resolved) {
