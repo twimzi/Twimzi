@@ -56,14 +56,11 @@ final _homeOffersProvider =
 
 
 final _homeProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
-  final rows = await Supabase.instance.client
-      .from('products')
-      .select()
-      .eq('is_active', true)
-      .isFilter('deleted_at', null)
-      .order('is_featured', ascending: false)
-      .order('created_at', ascending: false)
-      .limit(10);
+  final rows = await Supabase.instance.client.rpc('get_public_products', params: {
+    'p_search': null,
+    'p_limit': 10,
+    'p_offset': 0,
+  });
   return (rows as List).cast<Map<String, dynamic>>()
       .map(ProductModel.fromJson).toList(growable: false);
 });
