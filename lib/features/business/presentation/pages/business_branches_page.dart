@@ -164,6 +164,7 @@ class _BusinessBranchesPageState extends State<BusinessBranchesPage> {
                             'branch_code': 'BR-' + DateTime.now().millisecondsSinceEpoch.toString(),
                             'branch_type': 'Branch',
                             'is_head_office': false,
+                            'is_active': true,
                             'created_by': user.id,
                           });
                         } else {
