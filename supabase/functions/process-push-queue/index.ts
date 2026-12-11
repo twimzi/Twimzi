@@ -178,7 +178,6 @@ Deno.serve(async (request) => {
       };
 
       let successes = 0;
-      let failures = 0;
       for (const device of devices) {
         const response = await fetch(
           'https://fcm.googleapis.com/v1/projects/' + account.project_id + '/messages:send',
@@ -212,10 +211,9 @@ Deno.serve(async (request) => {
           continue;
         }
 
-        failures++;
         const errorBody = await response.json().catch(() => ({}));
         const errorText = JSON.stringify(errorBody);
-        if (errorText.includes('UNREGISTERED') || errorText.includes('INVALID_ARGUMENT')) {
+        if (errorText.includes('UNREGISTERED')) {
           await supabase.from('device_tokens').update({
             is_active: false,
             updated_at: now,
