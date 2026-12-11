@@ -383,6 +383,34 @@ class _EngagementRow extends StatelessWidget {
   );
 }
 
+class _ActionSection extends StatelessWidget {
+  const _ActionSection({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.children,
+    this.initiallyExpanded = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final List<Widget> children;
+  final bool initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ExpansionTile(
+      leading: Icon(icon, color: TwimziColors.primary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text(subtitle),
+      initiallyExpanded: initiallyExpanded,
+      children: children,
+    ),
+  );
+}
+
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon;
