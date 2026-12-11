@@ -14,6 +14,9 @@ import 'twimzi_hub_pages.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
+import '../../../product/presentation/pages/products_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
+import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../pages/nearby_businesses_page.dart';
 import '../../../posts/presentation/pages/create_business_post_page.dart';
 import 'create_business_story_page.dart';
@@ -257,6 +260,22 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ));
               } else if (item == 'Community') {
                 setState(() => _currentIndex = 3);
+              } else if (item == 'Nearby') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const NearbyBusinessesPage(),
+                ));
+              } else if (item == 'Products') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ProductsPage(),
+                ));
+              } else if (item == 'Services') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ServiceListPage(),
+                ));
+              } else if (item == 'Saved') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const FavoritesPage(),
+                ));
               } else {
                 setState(() => _currentIndex = 1);
               }
