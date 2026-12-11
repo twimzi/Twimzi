@@ -10,6 +10,7 @@ import 'business_detail_page.dart';
 import 'business_settings_page.dart';
 import 'business_media_gallery_page.dart';
 import 'business_hours_page.dart';
+import 'business_branches_page.dart';
 import 'business_bookings_page.dart';
 import '../../../offers/presentation/pages/business_offers_page.dart';
 
@@ -249,6 +250,14 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.account_tree_outlined,
+                  title: 'Manage branches',
+                  subtitle: 'Add and update branch locations',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessBranchesPage(businessId: widget.businessId),
                   )),
                 ),
                 _ActionTile(
