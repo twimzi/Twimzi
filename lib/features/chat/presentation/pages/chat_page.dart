@@ -172,9 +172,25 @@ class _ConversationPageState extends State<_ConversationPage> {
       ).eq('conversation_id', widget.conversationId)
         .isFilter('deleted_at', null)
         .order('created_at');
+      final loaded = (rows as List).cast<Map<String, dynamic>>();
+      final myId = _client.auth.currentUser?.id;
+      if (myId != null) {
+        for (final message in loaded) {
+          if (message['sender_profile_id'] != myId &&
+              message['status']?.toString() != 'read') {
+            try {
+              await _client.rpc('mark_message_read', params: {
+                'p_message_id': message['id'],
+              });
+            } catch (_) {
+              // Message visibility must not fail if a read receipt cannot be written.
+            }
+          }
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _messages = (rows as List).cast<Map<String, dynamic>>();
+        _messages = loaded;
         _loading = false;
         _error = null;
       });
