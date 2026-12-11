@@ -64,6 +64,7 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
         );
       }
     } catch (error) {
+      _branchId = null;
       _error = error.toString();
     } finally {
       if (mounted) setState(() => _loading = false);
