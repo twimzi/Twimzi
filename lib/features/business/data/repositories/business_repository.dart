@@ -77,7 +77,7 @@ class BusinessRepository {
   Future<bool> handleExists(String handle) async {
     final available = await _client.rpc(
       'is_business_handle_available',
-      params: {'p_handle': handle.trim()},
+      params: {'requested_handle': handle.trim()},
     );
     return available != true;
   }
