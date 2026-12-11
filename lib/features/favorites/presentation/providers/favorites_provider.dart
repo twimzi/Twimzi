@@ -116,13 +116,20 @@ class FavoritesNotifier
     }
   }
 
+  FavoriteType _parseType(String value) {
+    return FavoriteType.values.firstWhere(
+      (type) => type.name == value.toLowerCase(),
+      orElse: () => FavoriteType.business,
+    );
+  }
+
   Future<void> toggle({
     required String entityId,
     required String entityType,
   }) async {
     await toggleFavoriteUseCase(
       entityId: entityId,
-      entityType: entityType,
+      type: _parseType(entityType),
     );
 
     await refresh();
@@ -134,7 +141,7 @@ class FavoritesNotifier
   }) {
     return isFavoriteUseCase(
       entityId: entityId,
-      entityType: entityType,
+      type: _parseType(entityType),
     );
   }
 }
