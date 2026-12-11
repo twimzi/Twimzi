@@ -26,6 +26,29 @@ class FavoritesPage extends ConsumerWidget {
               return const FavoriteLoadingWidget();
             }
 
+            if (state.errorMessage != null && !state.hasData) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_off_outlined, size: 42),
+                      const SizedBox(height: 12),
+                      const Text('Saved items could not be loaded.'),
+                      const SizedBox(height: 8),
+                      Text(state.errorMessage!, textAlign: TextAlign.center),
+                      TextButton.icon(
+                        onPressed: () => ref.read(favoritesProvider.notifier).refresh(),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
             if (state.hasData) {
               return ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
