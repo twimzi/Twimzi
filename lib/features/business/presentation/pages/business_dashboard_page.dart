@@ -9,6 +9,7 @@ import '../../../product/presentation/pages/product_list_page.dart';
 import 'business_detail_page.dart';
 import 'business_settings_page.dart';
 import 'business_media_gallery_page.dart';
+import 'business_hours_page.dart';
 
 class BusinessDashboardPage extends StatefulWidget {
   const BusinessDashboardPage({
@@ -224,6 +225,14 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.schedule_outlined,
+                  title: 'Business hours',
+                  subtitle: 'Set weekly opening and closing times',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessHoursPage(businessId: widget.businessId),
                   )),
                 ),
                 _ActionTile(
