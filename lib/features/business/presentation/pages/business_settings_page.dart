@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -28,6 +30,15 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
   final _gst = TextEditingController();
   final _pan = TextEditingController();
   final _year = TextEditingController();
+  final _address = TextEditingController();
+  final _city = TextEditingController();
+  final _state = TextEditingController();
+  final _country = TextEditingController();
+  final _postalCode = TextEditingController();
+  String? _headOfficeBranchId;
+  double? _latitude;
+  double? _longitude;
+  bool _locating = false;
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -51,6 +62,11 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
     _gst.dispose();
     _pan.dispose();
     _year.dispose();
+    _address.dispose();
+    _city.dispose();
+    _state.dispose();
+    _country.dispose();
+    _postalCode.dispose();
     super.dispose();
   }
 
@@ -76,10 +92,76 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
       _gst.text = row['gst_number']?.toString() ?? '';
       _pan.text = row['pan_number']?.toString() ?? '';
       _year.text = row['established_year']?.toString() ?? '';
+      final branch = await _client.from('business_branches')
+          .select('id,address_line_1,city,state,country,postal_code,latitude,longitude')
+          .eq('business_id', widget.businessId)
+          .eq('is_head_office', true)
+          .isFilter('deleted_at', null)
+          .maybeSingle();
+      _headOfficeBranchId = branch?['id']?.toString();
+      _address.text = branch?['address_line_1']?.toString() ?? '';
+      _city.text = branch?['city']?.toString() ?? '';
+      _state.text = branch?['state']?.toString() ?? '';
+      _country.text = branch?['country']?.toString() ?? 'India';
+      _postalCode.text = branch?['postal_code']?.toString() ?? '';
+      _latitude = (branch?['latitude'] as num?)?.toDouble();
+      _longitude = (branch?['longitude'] as num?)?.toDouble();
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _captureBusinessLocation() async {
+    if (_locating) return;
+    setState(() { _locating = true; _error = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on device location services and try again.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission was denied.');
+      }
+      if (permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission is blocked. Enable it in Android app settings.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      final places = await placemarkFromCoordinates(position.latitude, position.longitude);
+      if (places.isEmpty) throw Exception('Could not identify this location.');
+      final place = places.first;
+      final addressParts = [place.name, place.street, place.subLocality]
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .toList();
+      _address.text = addressParts.join(', ');
+      _city.text = (place.locality?.trim().isNotEmpty ?? false)
+          ? place.locality!.trim()
+          : (place.subAdministrativeArea ?? '').trim();
+      _state.text = (place.administrativeArea ?? '').trim();
+      _country.text = (place.country ?? '').trim();
+      _postalCode.text = (place.postalCode ?? '').trim();
+      if (_city.text.isEmpty || _state.text.isEmpty || _country.text.isEmpty) {
+        throw Exception('Location details are incomplete. Please verify the address.');
+      }
+      _latitude = position.latitude;
+      _longitude = position.longitude;
+      if (mounted) setState(() => _success = 'Business GPS location captured. Save to update the head office.');
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _locating = false);
     }
   }
 
@@ -110,6 +192,34 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
         'established_year': year,
         'updated_by': user.id,
       }).eq('id', widget.businessId).eq('owner_profile_id', user.id);
+
+      final branchPayload = {
+        'address_line_1': _address.text.trim(),
+        'city': _city.text.trim(),
+        'state': _state.text.trim(),
+        'country': _country.text.trim().isEmpty ? 'India' : _country.text.trim(),
+        'postal_code': _postalCode.text.trim().isEmpty ? null : _postalCode.text.trim(),
+        'latitude': _latitude,
+        'longitude': _longitude,
+        'updated_by': user.id,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (_headOfficeBranchId == null) {
+        final insertedBranch = await _client.from('business_branches').insert({
+          ...branchPayload,
+          'business_id': widget.businessId,
+          'branch_code': 'MAIN-' + DateTime.now().millisecondsSinceEpoch.toString(),
+          'branch_name': 'Head Office',
+          'branch_type': 'Main Branch',
+          'is_head_office': true,
+          'created_by': user.id,
+        }).select('id').single();
+        _headOfficeBranchId = insertedBranch['id']?.toString();
+      } else {
+        await _client.from('business_branches').update(branchPayload)
+            .eq('id', _headOfficeBranchId!)
+            .eq('business_id', widget.businessId);
+      }
       if (!mounted) return;
       setState(() => _success = 'Business profile updated successfully.');
     } catch (e) {
@@ -157,6 +267,34 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
                 TextFormField(controller: _whatsapp, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number')),
                 const SizedBox(height: 12),
                 TextFormField(controller: _website, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Website')),
+                const SizedBox(height: 22),
+                Text('Head office location', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                FilledButton.tonalIcon(
+                  onPressed: _locating ? null : _captureBusinessLocation,
+                  icon: _locating
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location),
+                  label: Text(_locating ? 'Finding location...' : 'Update GPS location'),
+                ),
+                if (_latitude != null && _longitude != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'GPS: ' + _latitude!.toStringAsFixed(6) + ', ' + _longitude!.toStringAsFixed(6),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                TextFormField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'Address')),
+                const SizedBox(height: 10),
+                TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'City')),
+                const SizedBox(height: 10),
+                TextFormField(controller: _state, decoration: const InputDecoration(labelText: 'State')),
+                const SizedBox(height: 10),
+                TextFormField(controller: _country, decoration: const InputDecoration(labelText: 'Country')),
+                const SizedBox(height: 10),
+                TextFormField(controller: _postalCode, decoration: const InputDecoration(labelText: 'Postal code')),
                 const SizedBox(height: 22),
                 Text('Business details', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 12),
