@@ -108,6 +108,8 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
+              _BusinessReviewsSection(businessId: item.id),
+              const SizedBox(height: 18),
               _BusinessHoursSection(businessId: item.id),
               const SizedBox(height: 18),
               _BusinessGallerySection(businessId: item.id),
@@ -284,6 +286,165 @@ class _FollowBusinessButtonState extends State<_FollowBusinessButton> {
       Text('$_followers followers', style: Theme.of(context).textTheme.bodySmall),
     ],
   );
+}
+
+class _BusinessReviewsSection extends StatefulWidget {
+  const _BusinessReviewsSection({required this.businessId});
+  final String businessId;
+
+  @override
+  State<_BusinessReviewsSection> createState() => _BusinessReviewsSectionState();
+}
+
+class _BusinessReviewsSectionState extends State<_BusinessReviewsSection> {
+  late Future<List<Map<String, dynamic>>> _reviews = _load();
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final response = await Supabase.instance.client.rpc(
+      'get_public_business_reviews',
+      params: {'p_business_id': widget.businessId, 'p_limit': 20, 'p_offset': 0},
+    );
+    if (response is! List) return const [];
+    return response.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> _writeReview() async {
+    if (Supabase.instance.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to write a review.')),
+      );
+      return;
+    }
+    final title = TextEditingController();
+    final review = TextEditingController();
+    var rating = 5;
+    var saving = false;
+    final submitted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Write a review', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 12),
+                  Row(children: List.generate(5, (index) => IconButton(
+                    onPressed: saving ? null : () => setSheetState(() => rating = index + 1),
+                    icon: Icon(index < rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: TwimziColors.accent, size: 30),
+                  ))),
+                  TextField(controller: title, maxLength: 100,
+                    decoration: const InputDecoration(labelText: 'Review title')),
+                  const SizedBox(height: 10),
+                  TextField(controller: review, minLines: 3, maxLines: 6, maxLength: 2000,
+                    decoration: const InputDecoration(labelText: 'Share your experience', alignLabelWithHint: true)),
+                  const SizedBox(height: 16),
+                  SizedBox(width: double.infinity, child: FilledButton(
+                    onPressed: saving ? null : () async {
+                      setSheetState(() => saving = true);
+                      try {
+                        await Supabase.instance.client.rpc('create_business_review', params: {
+                          'p_business_id': widget.businessId,
+                          'p_rating': rating,
+                          'p_title': title.text.trim().isEmpty ? null : title.text.trim(),
+                          'p_review': review.text.trim().isEmpty ? null : review.text.trim(),
+                        });
+                        if (sheetContext.mounted) Navigator.pop(sheetContext, true);
+                      } catch (error) {
+                        if (sheetContext.mounted) {
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                            SnackBar(content: Text('Review could not be saved: $error')),
+                          );
+                          setSheetState(() => saving = false);
+                        }
+                      }
+                    },
+                    child: Text(saving ? 'Saving...' : 'Submit review'),
+                  )),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    title.dispose();
+    review.dispose();
+    if (submitted == true && mounted) {
+      setState(() => _reviews = _load());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thank you. Your review has been saved.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _reviews,
+    builder: (context, snapshot) {
+      final rows = snapshot.data ?? const [];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('Customer reviews', style: Theme.of(context).textTheme.titleLarge)),
+            TextButton(onPressed: _writeReview, child: const Text('Write a review')),
+          ]),
+          if (snapshot.connectionState == ConnectionState.waiting)
+            const LinearProgressIndicator()
+          else if (snapshot.hasError)
+            TextButton.icon(onPressed: () => setState(() => _reviews = _load()),
+              icon: const Icon(Icons.refresh), label: const Text('Could not load reviews. Retry'))
+          else if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('No reviews yet. Be the first to share your experience.'),
+            )
+          else
+            ...rows.map((row) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      ...List.generate(5, (index) => Icon(
+                        index < ((row['rating'] as num?)?.toInt() ?? 0)
+                            ? Icons.star_rounded : Icons.star_outline_rounded,
+                        color: TwimziColors.accent, size: 17,
+                      )),
+                      const Spacer(),
+                      Text(_reviewDate(row['created_at']), style: Theme.of(context).textTheme.bodySmall),
+                    ]),
+                    if ((row['title'] ?? '').toString().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(row['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ],
+                    if ((row['review'] ?? '').toString().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(row['review'].toString()),
+                    ],
+                  ],
+                ),
+              ),
+            )),
+        ],
+      );
+    },
+  );
+
+  String _reviewDate(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return '';
+    return date.day.toString().padLeft(2, '0') + '/' +
+        date.month.toString().padLeft(2, '0') + '/' + date.year.toString();
+  }
 }
 
 class _BusinessHoursSection extends StatelessWidget {
