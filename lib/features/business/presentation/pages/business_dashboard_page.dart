@@ -10,6 +10,7 @@ import 'business_detail_page.dart';
 import 'business_settings_page.dart';
 import 'business_media_gallery_page.dart';
 import 'business_hours_page.dart';
+import 'business_bookings_page.dart';
 
 class BusinessDashboardPage extends StatefulWidget {
   const BusinessDashboardPage({
@@ -193,6 +194,17 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Publish a product to your business profile',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => AddProductPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.event_note_outlined,
+                  title: 'Customer bookings',
+                  subtitle: 'Review, confirm and manage service requests',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessBookingsPage(
+                      businessId: widget.businessId,
+                      businessName: widget.businessName,
+                    ),
                   )),
                 ),
                 _ActionTile(
