@@ -58,6 +58,9 @@ class BusinessRegistrationNotifier
     required String stateName,
     required String country,
     required String postalCode,
+    double? latitude,
+    double? longitude,
+    bool clearCoordinates = false,
   }) {
     state = state.copyWith(
       address: address,
@@ -65,6 +68,9 @@ class BusinessRegistrationNotifier
       state: stateName,
       country: country,
       postalCode: postalCode,
+      latitude: latitude,
+      longitude: longitude,
+      clearCoordinates: clearCoordinates,
     );
   }
 
@@ -144,6 +150,8 @@ class BusinessRegistrationNotifier
         state: state.state,
         country: state.country,
         postalCode: state.postalCode,
+        latitude: state.latitude,
+        longitude: state.longitude,
         phone: state.phone,
         whatsapp: state.whatsapp,
         email: state.email,
