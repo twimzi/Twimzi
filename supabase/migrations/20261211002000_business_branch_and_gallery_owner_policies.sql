@@ -77,24 +77,3 @@ CREATE POLICY business_media_delete_owner
   ));
 
 
-CREATE OR REPLACE FUNCTION public.get_public_business_gallery(p_business_id uuid)
-RETURNS TABLE(media_id uuid, display_order integer)
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $function$
-  SELECT bm.media_id, COALESCE(bm.display_order, 0)
-  FROM public.business_media bm
-  JOIN public.businesses b ON b.id = bm.business_id
-  JOIN public.media m ON m.id = bm.media_id
-  WHERE bm.business_id = p_business_id
-    AND m.is_public = true
-    AND b.is_active = true
-    AND b.deleted_at IS NULL
-    AND b.business_status = 'approved'::public.business_status
-  ORDER BY COALESCE(bm.display_order, 0), bm.created_at;
-$function$;
-
-REVOKE ALL ON FUNCTION public.get_public_business_gallery(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_business_gallery(uuid) TO anon, authenticated;
