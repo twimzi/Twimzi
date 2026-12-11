@@ -57,9 +57,6 @@ class PushNotificationService {
     });
 
     _initialized = true;
-    if (_client.auth.currentUser != null) {
-      await refreshRegistration();
-    }
   }
 
   static Future<void> refreshRegistration() async {
