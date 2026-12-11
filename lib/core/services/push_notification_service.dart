@@ -59,7 +59,7 @@ class PushNotificationService {
     _initialized = true;
   }
 
-  static Future<void> refreshRegistration() async {
+  static Future<void> refreshRegistration({bool requestPermission = false}) async {
     if (!_initialized || defaultTargetPlatform != TargetPlatform.android) return;
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
@@ -84,12 +84,19 @@ class PushNotificationService {
         return;
       }
 
-      final permission = await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      if (permission.authorizationStatus == AuthorizationStatus.denied) return;
+      var authorization = (await FirebaseMessaging.instance.getNotificationSettings()).authorizationStatus;
+      if (authorization == AuthorizationStatus.notDetermined && requestPermission) {
+        final permission = await FirebaseMessaging.instance.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        authorization = permission.authorizationStatus;
+      }
+      if (authorization != AuthorizationStatus.authorized &&
+          authorization != AuthorizationStatus.provisional) {
+        return;
+      }
 
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null && token.isNotEmpty) {
