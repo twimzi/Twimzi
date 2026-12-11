@@ -491,7 +491,8 @@ class _BusinessHoursSectionState extends State<_BusinessHoursSection> {
           Card(
             child: Column(
               children: rows.map((row) {
-                final day = (row['day_of_week'] as num).toInt();
+                final databaseDay = (row['day_of_week'] as num).toInt();
+                final day = databaseDay % 7;
                 final closed = row['is_closed'] == true;
                 final allDay = row['is_24_hours'] == true;
                 final opening = row['opening_time']?.toString().substring(0, 5);
