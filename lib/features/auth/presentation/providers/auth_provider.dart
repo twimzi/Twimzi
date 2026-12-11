@@ -146,6 +146,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _repository.resendVerificationEmail();
     } catch (e) {
       state = AuthState.error(e.toString());
+      rethrow;
     }
   }
 
