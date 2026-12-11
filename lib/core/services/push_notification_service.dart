@@ -57,6 +57,7 @@ class PushNotificationService {
     });
 
     _initialized = true;
+    unawaited(refreshRegistration());
   }
 
   static Future<void> refreshRegistration({bool requestPermission = false}) async {
@@ -134,6 +135,8 @@ class PushNotificationService {
       debugPrint('Twimzi device token could not be saved: $error');
     }
   }
+
+  static Future<void> deactivateCurrentToken() => _deactivateLastToken();
 
   static Future<void> _deactivateLastToken() async {
     final token = _lastToken;
