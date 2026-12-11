@@ -15,7 +15,6 @@ class BusinessOffersPage extends StatefulWidget {
 class _BusinessOffersPageState extends State<BusinessOffersPage> {
   final _client = Supabase.instance.client;
   late Future<List<Map<String, dynamic>>> _future = _load();
-  bool _saving = false;
 
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await _client.from('offers')
@@ -44,6 +43,7 @@ class _BusinessOffersPageState extends State<BusinessOffersPage> {
     var start = DateTime.tryParse(offer?['start_at']?.toString() ?? '') ?? DateTime.now();
     var end = DateTime.tryParse(offer?['end_at']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 7));
     final formKey = GlobalKey<FormState>();
+    var saving = false;
 
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -129,7 +129,7 @@ class _BusinessOffersPageState extends State<BusinessOffersPage> {
                     ),
                     const SizedBox(height: 12),
                     SizedBox(width: double.infinity, child: FilledButton(
-                      onPressed: _saving ? null : () async {
+                      onPressed: saving ? null : () async {
                         if (!formKey.currentState!.validate()) return;
                         if (!end.isAfter(start)) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -144,7 +144,7 @@ class _BusinessOffersPageState extends State<BusinessOffersPage> {
                           );
                           return;
                         }
-                        setState(() => _saving = true);
+                        setSheetState(() => saving = true);
                         try {
                           final payload = <String, dynamic>{
                             'title': title.text.trim(),
@@ -182,10 +182,10 @@ class _BusinessOffersPageState extends State<BusinessOffersPage> {
                             );
                           }
                         } finally {
-                          if (mounted) setState(() => _saving = false);
+                          if (sheetContext.mounted) setSheetState(() => saving = false);
                         }
                       },
-                      child: Text(_saving ? 'Saving...' : 'Save draft'),
+                      child: Text(saving ? 'Saving...' : 'Save draft'),
                     )),
                     const SizedBox(height: 8),
                     Text('Offers are saved as drafts. Publishing and approval remain controlled by the website workflow.',
