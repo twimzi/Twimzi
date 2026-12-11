@@ -194,12 +194,13 @@ class _ConversationPageState extends State<_ConversationPage> {
     if (text.isEmpty || user == null || _sending) return;
     setState(() => _sending = true);
     try {
-      await _client.from('messages').insert({
-        'conversation_id': widget.conversationId,
-        'sender_profile_id': user.id,
-        'message_type': 'text',
-        'message': text,
-        'status': 'sent',
+      await _client.rpc('send_message', params: {
+        'p_conversation_id': widget.conversationId,
+        'p_message': text,
+        'p_message_type': 'text',
+        'p_reply_to_message_id': null,
+        'p_client_message_id': null,
+        'p_metadata': <String, dynamic>{},
       });
       _controller.clear();
       await _loadMessages();
