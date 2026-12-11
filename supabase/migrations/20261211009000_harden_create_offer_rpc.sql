@@ -73,7 +73,6 @@ BEGIN
     WHERE m.id = p_cover_media_id
       AND m.uploaded_by = v_user_id
       AND m.is_public = true
-      AND m.deleted_at IS NULL
   ) THEN
     RAISE EXCEPTION 'Offer cover media is not owned by the current user.';
   END IF;
