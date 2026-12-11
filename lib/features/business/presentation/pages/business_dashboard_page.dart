@@ -218,7 +218,7 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   )),
                 ),
                 _ActionTile(
-                  icon: Icons.edit_business_outlined,
+                  icon: Icons.storefront_outlined,
                   title: 'Edit business profile',
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
