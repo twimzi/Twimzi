@@ -15,6 +15,7 @@ class BusinessStep5 extends ConsumerStatefulWidget {
 
 class _BusinessStep5State extends ConsumerState<BusinessStep5> {
   bool _acceptTerms = false;
+  final Set<String> _viewedDocumentIds = <String>{};
   late Future<List<Map<String, dynamic>>> _legalDocuments;
 
   @override
@@ -57,6 +58,9 @@ class _BusinessStep5State extends ConsumerState<BusinessStep5> {
         ],
       ),
     );
+    if (mounted) {
+      setState(() => _viewedDocumentIds.add(document['id'].toString()));
+    }
   }
 
   @override
@@ -68,6 +72,7 @@ class _BusinessStep5State extends ConsumerState<BusinessStep5> {
       builder: (context, documentsSnapshot) {
         final documents = documentsSnapshot.data ?? const <Map<String, dynamic>>[];
         final documentsReady = documentsSnapshot.hasData && documents.isNotEmpty;
+        final documentsReviewed = documentsReady && documents.every((document) => _viewedDocumentIds.contains(document['id'].toString()));
 
         return ListView(
           padding: const EdgeInsets.all(20),
@@ -136,6 +141,12 @@ class _BusinessStep5State extends ConsumerState<BusinessStep5> {
             Text('Open and review each policy. The current version of every required document will be recorded with your business registration.',
               style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 10),
+            if (documentsReady)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('Reviewed ${_viewedDocumentIds.length} of ${documents.length} required policies.',
+                  style: Theme.of(context).textTheme.bodySmall),
+              ),
             if (documentsSnapshot.connectionState == ConnectionState.waiting)
               const Center(child: Padding(
                 padding: EdgeInsets.all(18),
@@ -173,7 +184,7 @@ class _BusinessStep5State extends ConsumerState<BusinessStep5> {
               value: _acceptTerms,
               controlAffinity: ListTileControlAffinity.leading,
               title: const Text('I confirm that my business information is accurate and I have read and accept all required policies listed above.'),
-              onChanged: documentsReady
+              onChanged: documentsReviewed
                   ? (value) => setState(() => _acceptTerms = value ?? false)
                   : null,
             ),
@@ -184,7 +195,7 @@ class _BusinessStep5State extends ConsumerState<BusinessStep5> {
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check_circle),
               label: Text(registration.isSubmitting ? 'Creating business...' : 'Submit business'),
-              onPressed: !_acceptTerms || !documentsReady || registration.isSubmitting
+              onPressed: !_acceptTerms || !documentsReviewed || registration.isSubmitting
                   ? null
                   : () async {
                       try {
