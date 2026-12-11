@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/utils/business_workflow_utils.dart';
 
 class BusinessHoursPage extends StatefulWidget {
   const BusinessHoursPage({super.key, required this.businessId});
@@ -55,7 +56,7 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
       for (final row in (rows as List).cast<Map<String, dynamic>>()) {
         final databaseDay = (row['day_of_week'] as num).toInt();
         if (databaseDay < 1 || databaseDay > 7) continue;
-        final day = databaseDay % 7;
+        final day = databaseWeekdayToUi(databaseDay);
         _hours[day] = _DayHours(
           day: day,
           opening: _parseTime(row['opening_time']) ?? const TimeOfDay(hour: 9, minute: 0),
@@ -114,7 +115,7 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
     try {
       final payload = _hours.map((day) => <String, dynamic>{
         'branch_id': _branchId,
-        'day_of_week': day.day == 0 ? 7 : day.day,
+        'day_of_week': uiWeekdayToDatabase(day.day),
         'opening_time': day.isClosed || day.is24Hours ? null : _formatTime(day.opening),
         'closing_time': day.isClosed || day.is24Hours ? null : _formatTime(day.closing),
         'is_closed': day.isClosed,
