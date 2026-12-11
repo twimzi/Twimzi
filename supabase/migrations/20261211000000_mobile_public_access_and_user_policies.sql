@@ -139,7 +139,7 @@ AS $function$
   SELECT NULLIF(trim(requested_handle), '') IS NOT NULL
     AND NOT EXISTS (
       SELECT 1 FROM public.businesses b
-      WHERE lower(b.public_handle) = lower(trim(p_handle))
+      WHERE lower(b.public_handle) = lower(trim(requested_handle))
         AND b.deleted_at IS NULL
     );
 $function$;
