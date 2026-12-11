@@ -8,6 +8,7 @@ import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
+import '../../../media/data/services/supabase_media_service.dart';
 
 class BusinessDetailPage extends ConsumerWidget {
   const BusinessDetailPage({super.key, required this.businessId});
@@ -37,13 +38,35 @@ class BusinessDetailPage extends ConsumerWidget {
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(item.businessName, maxLines: 1, overflow: TextOverflow.ellipsis),
-              background: Container(
-                decoration: const BoxDecoration(gradient: LinearGradient(
-                  colors: [TwimziColors.primary, TwimziColors.primaryDark],
-                  begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                child: const Center(child: Icon(Icons.storefront_rounded,
-                  size: 76, color: Colors.white70)),
-              ),
+              background: item.coverMediaId == null
+                  ? Container(
+                      decoration: const BoxDecoration(gradient: LinearGradient(
+                        colors: [TwimziColors.primary, TwimziColors.primaryDark],
+                        begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                      child: const Center(child: Icon(Icons.storefront_rounded,
+                        size: 76, color: Colors.white70)),
+                    )
+                  : FutureBuilder<String?>(
+                      future: SupabaseMediaService().getUrl(mediaId: item.coverMediaId!),
+                      builder: (context, snapshot) {
+                        final url = snapshot.data;
+                        if (url == null || url.isEmpty) {
+                          return Container(
+                            decoration: const BoxDecoration(gradient: LinearGradient(
+                              colors: [TwimziColors.primary, TwimziColors.primaryDark],
+                              begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                            child: const Center(child: Icon(Icons.storefront_rounded,
+                              size: 76, color: Colors.white70)),
+                          );
+                        }
+                        return Image.network(url, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: TwimziColors.primary,
+                            child: const Icon(Icons.storefront_rounded, size: 76, color: Colors.white70),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ),
           SliverToBoxAdapter(child: Padding(
@@ -75,6 +98,8 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
+              _BusinessGallerySection(businessId: item.id),
+              const SizedBox(height: 18),
               _BusinessProductsSection(businessId: item.id),
               const SizedBox(height: 18),
               _BusinessServicesSection(businessId: item.id),
@@ -157,6 +182,64 @@ class BusinessDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _BusinessGallerySection extends StatelessWidget {
+  const _BusinessGallerySection({required this.businessId});
+  final String businessId;
+
+  Future<List<String>> _loadImages() async {
+    final rows = await Supabase.instance.client.rpc(
+      'get_public_business_media',
+      params: {'p_business_id': businessId},
+    );
+    if (rows is! List || rows.isEmpty) return const [];
+    final media = SupabaseMediaService();
+    final urls = <String>[];
+    for (final row in rows.cast<Map<String, dynamic>>()) {
+      final id = row['media_id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      final url = await media.getUrl(mediaId: id);
+      if (url != null && url.isNotEmpty) urls.add(url);
+    }
+    return urls;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<String>>(
+    future: _loadImages(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      final images = snapshot.data!;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Gallery', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 112,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: images.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) => ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  images[index],
+                  width: 148,
+                  height: 112,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _BusinessProductsSection extends StatelessWidget {
