@@ -2,6 +2,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SelectedLocation {
   const SelectedLocation({
@@ -31,7 +32,24 @@ class SelectedLocationController extends StateNotifier<SelectedLocation?> {
   static const _latitudeKey = 'twimzi_location_latitude';
   static const _longitudeKey = 'twimzi_location_longitude';
 
+  Future<bool> _locationAccessEnabled() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return true;
+    try {
+      final row = await Supabase.instance.client
+          .from('user_preferences')
+          .select('location_enabled')
+          .eq('profile_id', userId)
+          .isFilter('deleted_at', null)
+          .maybeSingle();
+      return row?['location_enabled'] != false;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> loadSavedLocation() async {
+    if (!await _locationAccessEnabled()) return;
     final prefs = await SharedPreferences.getInstance();
     final city = prefs.getString(_cityKey);
     final stateName = prefs.getString(_stateKey);
@@ -55,6 +73,9 @@ class SelectedLocationController extends StateNotifier<SelectedLocation?> {
   }
 
   Future<SelectedLocation> useCurrentLocation() async {
+    if (!await _locationAccessEnabled()) {
+      throw Exception('Location access is disabled in your Twimzi privacy settings.');
+    }
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {
       throw Exception('Please enable location services on your device.');
