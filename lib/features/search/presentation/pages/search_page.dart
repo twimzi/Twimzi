@@ -80,6 +80,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   return const SearchLoadingWidget();
                 }
 
+                if (state.results.isEmpty && state.errorMessage != null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off_outlined, size: 44),
+                          const SizedBox(height: 10),
+                          const Text('Search is temporarily unavailable.'),
+                          const SizedBox(height: 8),
+                          Text(state.errorMessage!, textAlign: TextAlign.center),
+                          TextButton.icon(
+                            onPressed: () => ref.read(searchProvider.notifier).search(state.query),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
                 if (state.results.isEmpty) {
                   return const SearchEmptyWidget();
                 }
