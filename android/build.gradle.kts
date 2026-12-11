@@ -15,11 +15,13 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 
-    // Flutter plugins are separate Android library modules. Keep their
-    // compile SDK aligned with the app so AndroidX AAR metadata checks pass.
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-            compileSdk = 36
+    // Plugin build scripts can assign their own compileSdk after applying
+    // the Android library plugin. Apply the override after their evaluation.
+    afterEvaluate {
+        if (plugins.hasPlugin("com.android.library")) {
+            extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                compileSdk = 36
+            }
         }
     }
 }
