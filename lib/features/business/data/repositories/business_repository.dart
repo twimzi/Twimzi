@@ -141,6 +141,8 @@ class BusinessRepository {
         'state': request.state.trim(),
         'country': request.country.trim().isEmpty ? 'India' : request.country.trim(),
         'postal_code': request.postalCode.trim().isEmpty ? null : request.postalCode.trim(),
+        'latitude': request.latitude,
+        'longitude': request.longitude,
         'is_head_office': true,
         'created_by': user.id,
         'updated_by': user.id,
