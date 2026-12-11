@@ -70,7 +70,7 @@ CREATE POLICY business_media_delete_owner
       AND b.owner_profile_id = (SELECT auth.uid())
   ));
 
-CREATE OR REPLACE FUNCTION public.get_public_business_media(p_business_id uuid)
+CREATE OR REPLACE FUNCTION public.get_public_business_gallery(p_business_id uuid)
 RETURNS TABLE(media_id uuid, display_order integer)
 LANGUAGE sql
 STABLE
@@ -87,5 +87,5 @@ AS $function$
   ORDER BY COALESCE(bm.display_order, 0), bm.created_at;
 $function$;
 
-REVOKE ALL ON FUNCTION public.get_public_business_media(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_business_media(uuid) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_public_business_gallery(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_business_gallery(uuid) TO anon, authenticated;
