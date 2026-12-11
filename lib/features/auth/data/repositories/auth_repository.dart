@@ -52,18 +52,14 @@ class AuthRepository {
     );
   }
 
-  Future<void> resendVerificationEmail() async {
-    final user = currentUser;
-
-    if (user == null) {
-      throw const AuthException(
-        'No authenticated user found.',
-      );
+  Future<void> resendVerificationEmail({required String email}) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty) {
+      throw const AuthException('The email address is missing.');
     }
-
     await _client.auth.resend(
       type: OtpType.signup,
-      email: user.email!,
+      email: normalizedEmail,
     );
   }
 
