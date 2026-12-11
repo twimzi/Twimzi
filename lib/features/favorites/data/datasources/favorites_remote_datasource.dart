@@ -90,11 +90,11 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
     required FavoriteType type,
   }) async {
     final userId = _requireUserId();
-    await _supabase.from(_table).insert({
+    await _supabase.from(_table).upsert({
       'profile_id': userId,
       'entity_id': entityId,
       'entity_type': type.name,
-    });
+    }, onConflict: 'profile_id,entity_type,entity_id', ignoreDuplicates: true);
   }
 
   @override
