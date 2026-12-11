@@ -243,9 +243,24 @@ class BusinessRepository {
     required String businessId,
     required String handle,
   }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Sign in to update your business handle.');
     final normalized = handle.trim().toLowerCase();
-    if (normalized.isEmpty || !await handleExists(normalized)) {
-      throw const PostgrestException(message: 'This business handle is already in use or invalid.');
+    if (normalized.isEmpty) {
+      throw const PostgrestException(message: 'Enter a valid business handle.');
+    }
+    final current = await _client.from('businesses')
+        .select('public_handle')
+        .eq('id', businessId)
+        .eq('owner_profile_id', user.id)
+        .maybeSingle();
+    if (current == null) {
+      throw const PostgrestException(message: 'Business not found or access denied.');
+    }
+    final currentHandle = current['public_handle']?.toString().toLowerCase();
+    if (currentHandle == normalized) return;
+    if (!await (handleExists(normalized))) {
+      throw const PostgrestException(message: 'This business handle is already in use.');
     }
     await _client
         .from('businesses')
@@ -254,7 +269,7 @@ class BusinessRepository {
           'share_url': 'https://www.twimzi.com/@$normalized',
         })
         .eq('id', businessId)
-        .eq('owner_profile_id', _client.auth.currentUser!.id);
+        .eq('owner_profile_id', user.id);
   }
 
   Future<void> deleteBusiness(String id) async {
