@@ -109,7 +109,7 @@ final inserted = await _client
 'short_description': request.shortDescription,
 'description': request.description,
 'duration_minutes': request.durationMinutes,
-'starting_price': request.price,
+'price': request.price,
 'is_featured': request.isFeatured,
 'is_active': request.isActive,
 })
@@ -159,15 +159,6 @@ await _client
 serviceId,
 );
 }
-
-await _client.from('service_pricing').insert({
-'service_id': serviceId,
-'pricing_type': request.pricingType,
-'amount': request.price,
-'visit_charge': 0,
-'emergency_charge': 0,
-'is_active': true,
-});
 
 return serviceId;
 }
@@ -274,17 +265,6 @@ Future<void> updateService({
     service.id,
   );
 
-  await _client
-      .from('service_pricing')
-      .update({
-    'pricing_type': request.pricingType,
-    'amount': request.price,
-    'is_active': true,
-  })
-      .eq(
-    'service_id',
-    service.id,
-  );
 }
 
 Future<void> deleteService(
@@ -298,17 +278,6 @@ Future<void> deleteService(
   })
       .eq(
     'id',
-    id,
-  );
-
-  await _client
-      .from('service_pricing')
-      .update({
-    'deleted_at': DateTime.now().toIso8601String(),
-    'is_active': false,
-  })
-      .eq(
-    'service_id',
     id,
   );
 }
