@@ -9,6 +9,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../media/data/services/supabase_media_service.dart';
+import '../../../follow/data/datasources/follow_remote_datasource.dart';
+import '../../../favorites/domain/entities/favorite.dart';
+import '../../../favorites/presentation/widgets/favorite_toggle_button.dart';
 
 class BusinessDetailPage extends ConsumerWidget {
   const BusinessDetailPage({super.key, required this.businessId});
@@ -36,6 +39,9 @@ class BusinessDetailPage extends ConsumerWidget {
             pinned: true,
             backgroundColor: TwimziColors.primary,
             foregroundColor: Colors.white,
+            actions: [
+              FavoriteToggleButton(entityId: item.id, type: FavoriteType.business, iconOnly: true),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(item.businessName, maxLines: 1, overflow: TextOverflow.ellipsis),
               background: item.coverMediaId == null
@@ -91,6 +97,10 @@ class BusinessDetailPage extends ConsumerWidget {
                 Text('${item.totalReviews} reviews',
                   style: Theme.of(context).textTheme.bodyMedium),
               ]),
+              if (Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId) ...[
+                const SizedBox(height: 16),
+                _FollowBusinessButton(businessId: item.id),
+              ],
               const SizedBox(height: 26),
               Text('About this business', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
@@ -182,6 +192,96 @@ class BusinessDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _FollowBusinessButton extends StatefulWidget {
+  const _FollowBusinessButton({required this.businessId});
+  final String businessId;
+
+  @override
+  State<_FollowBusinessButton> createState() => _FollowBusinessButtonState();
+}
+
+class _FollowBusinessButtonState extends State<_FollowBusinessButton> {
+  late final FollowRemoteDataSourceImpl _source = FollowRemoteDataSourceImpl(
+    supabaseClient: Supabase.instance.client,
+  );
+  bool _following = false;
+  int _followers = 0;
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final values = await Future.wait<dynamic>([
+        _source.isFollowing(businessId: widget.businessId),
+        _source.getFollowersCount(businessId: widget.businessId),
+      ]);
+      if (mounted) {
+        setState(() {
+          _following = values[0] == true;
+          _followers = values[1] as int;
+        });
+      }
+    } catch (_) {
+      // The follow control remains usable; errors are shown when the user acts.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggle() async {
+    if (_saving) return;
+    if (Supabase.instance.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to follow this business.')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      if (_following) {
+        await _source.unfollowBusiness(businessId: widget.businessId);
+      } else {
+        await _source.followBusiness(businessId: widget.businessId);
+      }
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_following ? 'You are following this business.' : 'Business unfollowed.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update follow status: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      FilledButton.tonalIcon(
+        onPressed: _loading || _saving ? null : _toggle,
+        icon: _saving || _loading
+            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            : Icon(_following ? Icons.check_rounded : Icons.person_add_alt_1_rounded),
+        label: Text(_following ? 'Following' : 'Follow'),
+      ),
+      const SizedBox(width: 12),
+      Text('$_followers followers', style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }
 
 class _BusinessGallerySection extends StatelessWidget {
