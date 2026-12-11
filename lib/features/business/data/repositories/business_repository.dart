@@ -113,14 +113,26 @@ class BusinessRepository {
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-|-$'), '');
-    final handle = _normalizeHandle(
-      request.handle?.trim().isNotEmpty == true
-          ? request.handle!
-          : request.businessName,
+    final customHandle = request.handle?.trim().isNotEmpty == true;
+    var handle = _normalizeHandle(
+      customHandle ? request.handle! : request.businessName,
     );
-
-    if (handle.isEmpty || !await (handleExists(handle))) {
-      throw const PostgrestException(message: 'This business handle is already in use or invalid.');
+    if (handle.length < 3) {
+      handle = 'business_${now.toString().substring(now.toString().length - 6)}';
+    }
+    if (handle.length > 30) {
+      handle = '${handle.substring(0, 23)}_${now.toString().substring(now.toString().length - 6)}';
+    }
+    if (!await handleExists(handle)) {
+      if (customHandle) {
+        throw const PostgrestException(message: 'This business handle is already in use or invalid.');
+      }
+      final suffix = now.toString().substring(now.toString().length - 6);
+      final prefix = handle.length > 23 ? handle.substring(0, 23) : handle;
+      handle = '${prefix}_$suffix';
+      if (!await handleExists(handle)) {
+        throw const PostgrestException(message: 'A unique business handle could not be generated. Please edit the handle and try again.');
+      }
     }
 
     final response = await _client
@@ -256,6 +268,7 @@ class BusinessRepository {
     } catch (error) {
       try {
         await _client.from('business_media').delete().eq('business_id', businessId);
+        await _client.from('business_categories').delete().eq('business_id', businessId);
         await _client.from('business_branches').delete().eq('business_id', businessId);
         await _client.from('businesses').update({
           'is_active': false,
