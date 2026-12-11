@@ -256,7 +256,7 @@ Future<void> updateService({
     'short_description': request.shortDescription,
     'description': request.description,
     'duration_minutes': request.durationMinutes,
-    'starting_price': request.price,
+    'price': request.price,
     'is_featured': request.isFeatured,
     'is_active': request.isActive,
   })
