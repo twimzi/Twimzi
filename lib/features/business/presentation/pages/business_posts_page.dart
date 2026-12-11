@@ -16,7 +16,6 @@ class BusinessPostsPage extends StatefulWidget {
 class _BusinessPostsPageState extends State<BusinessPostsPage> {
   final _client = Supabase.instance.client;
   late Future<List<Map<String, dynamic>>> _future = _load();
-  bool _saving = false;
 
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await _client.from('business_posts')
@@ -36,6 +35,7 @@ class _BusinessPostsPageState extends State<BusinessPostsPage> {
     final title = TextEditingController(text: post['title']?.toString() ?? '');
     final description = TextEditingController(text: post['description']?.toString() ?? '');
     var active = post['is_active'] == true;
+    var saving = false;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -63,7 +63,7 @@ class _BusinessPostsPageState extends State<BusinessPostsPage> {
                 ),
                 const SizedBox(height: 12),
                 SizedBox(width: double.infinity, child: FilledButton(
-                  onPressed: _saving ? null : () async {
+                  onPressed: saving ? null : () async {
                     if (title.text.trim().isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Post title is required.')),
@@ -72,7 +72,7 @@ class _BusinessPostsPageState extends State<BusinessPostsPage> {
                     }
                     final user = _client.auth.currentUser;
                     if (user == null) return;
-                    setState(() => _saving = true);
+                    setSheetState(() => saving = true);
                     try {
                       final cleanDescription = description.text.trim();
                       await _client.from('business_posts').update({
@@ -90,10 +90,10 @@ class _BusinessPostsPageState extends State<BusinessPostsPage> {
                         SnackBar(content: Text('Post could not be updated: $error')),
                       );
                     } finally {
-                      if (mounted) setState(() => _saving = false);
+                      if (sheetContext.mounted) setSheetState(() => saving = false);
                     }
                   },
-                  child: Text(_saving ? 'Saving...' : 'Save changes'),
+                  child: Text(saving ? 'Saving...' : 'Save changes'),
                 )),
               ],
             ),
