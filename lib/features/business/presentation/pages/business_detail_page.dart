@@ -40,7 +40,8 @@ class BusinessDetailPage extends ConsumerWidget {
             backgroundColor: TwimziColors.primary,
             foregroundColor: Colors.white,
             actions: [
-              FavoriteToggleButton(entityId: item.id, type: FavoriteType.business, iconOnly: true),
+              if (Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId)
+                FavoriteToggleButton(entityId: item.id, type: FavoriteType.business, iconOnly: true),
             ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(item.businessName, maxLines: 1, overflow: TextOverflow.ellipsis),
