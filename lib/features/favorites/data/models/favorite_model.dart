@@ -12,21 +12,15 @@ class FavoriteModel extends Favorite {
   factory FavoriteModel.fromJson(Map<String, dynamic> json) {
     return FavoriteModel(
       id: json['id']?.toString() ?? '',
-      userId: json['user_id']?.toString() ?? '',
+      userId: (json['profile_id'] ?? json['user_id'])?.toString() ?? '',
       entityId: json['entity_id']?.toString() ?? '',
-      type: _parseType(
-        json['entity_type']?.toString() ?? '',
-      ),
-      createdAt: DateTime.tryParse(
-        json['created_at']?.toString() ?? '',
-      ) ??
-          DateTime.now(),
+      type: _parseType(json['entity_type']?.toString() ?? ''),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 
-  factory FavoriteModel.fromEntity(
-      Favorite favorite,
-      ) {
+  factory FavoriteModel.fromEntity(Favorite favorite) {
     return FavoriteModel(
       id: favorite.id,
       userId: favorite.userId,
@@ -36,29 +30,22 @@ class FavoriteModel extends Favorite {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'user_id': userId,
-      'entity_id': entityId,
-      'entity_type': type.name,
-      'created_at': createdAt.toIso8601String(),
-    };
-  }
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'profile_id': userId,
+        'entity_id': entityId,
+        'entity_type': type.name,
+        'created_at': createdAt.toIso8601String(),
+      };
 
-  static FavoriteType _parseType(
-      String value,
-      ) {
+  static FavoriteType _parseType(String value) {
     switch (value.toLowerCase()) {
       case 'business':
         return FavoriteType.business;
-
       case 'product':
         return FavoriteType.product;
-
       case 'service':
         return FavoriteType.service;
-
       default:
         return FavoriteType.business;
     }
