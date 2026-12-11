@@ -201,6 +201,7 @@ class _StoryViewerState extends State<_StoryViewer> {
           .select('id')
           .eq('story_id', storyId)
           .eq('profile_id', user.id)
+          .eq('reaction_type', 'like')
           .maybeSingle();
       if (!mounted) return;
       setState(() {
@@ -231,6 +232,7 @@ class _StoryViewerState extends State<_StoryViewer> {
           .select('id')
           .eq('story_id', storyId)
           .eq('profile_id', user.id)
+          .eq('reaction_type', 'like')
           .maybeSingle();
       if (existing != null) {
         await _client.from('business_story_reactions')
