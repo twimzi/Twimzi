@@ -259,7 +259,7 @@ class BusinessRepository {
     }
     final currentHandle = current['public_handle']?.toString().toLowerCase();
     if (currentHandle == normalized) return;
-    if (!await (handleExists(normalized))) {
+    if (await handleExists(normalized)) {
       throw const PostgrestException(message: 'This business handle is already in use.');
     }
     await _client
