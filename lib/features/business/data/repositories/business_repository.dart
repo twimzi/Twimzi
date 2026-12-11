@@ -49,10 +49,21 @@ class BusinessRepository {
       'get_public_business_profile',
       params: {'p_business_id': id},
     );
-    if (response == null) {
-      throw const PostgrestException(message: 'Business not found or not publicly available.');
+    if (response != null) return _publicBusiness(response);
+
+    // Owners may preview their own draft or pending business; public users
+    // remain restricted to the approved public RPC above.
+    final user = _client.auth.currentUser;
+    if (user != null) {
+      final ownBusiness = await _client.from('businesses')
+          .select()
+          .eq('id', id)
+          .eq('owner_profile_id', user.id)
+          .isFilter('deleted_at', null)
+          .maybeSingle();
+      if (ownBusiness != null) return BusinessModel.fromJson(ownBusiness);
     }
-    return _publicBusiness(response);
+    throw const PostgrestException(message: 'Business not found or not publicly available.');
   }
 
   Future<BusinessModel?> getBusinessByHandle(String handle) async {
