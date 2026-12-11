@@ -13,6 +13,7 @@ import 'business_hours_page.dart';
 import 'business_branches_page.dart';
 import 'business_support_page.dart';
 import 'business_growth_page.dart';
+import 'business_posts_page.dart';
 import 'business_bookings_page.dart';
 import '../../../offers/presentation/pages/business_offers_page.dart';
 
@@ -198,6 +199,17 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Publish a product to your business profile',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => AddProductPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.article_outlined,
+                  title: 'Manage posts',
+                  subtitle: 'Create, edit and remove business updates',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessPostsPage(
+                      businessId: widget.businessId,
+                      businessName: widget.businessName,
+                    ),
                   )),
                 ),
                 _ActionTile(
