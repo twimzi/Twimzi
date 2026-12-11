@@ -397,7 +397,7 @@ class HubNotificationsPage extends ConsumerWidget {
         TextButton(onPressed: () async {
           final userId = Supabase.instance.client.auth.currentUser?.id;
           if (userId == null) return;
-          await Supabase.instance.client.from('notifications').update({'is_read': true, 'read_at': DateTime.now().toIso8601String()}).eq('recipient_profile_id', userId).eq('is_read', false);
+          await Supabase.instance.client.rpc('mark_all_notifications_read', params: {'p_profile_id': userId});
           ref.invalidate(_hubNotificationsProvider);
         }, child: const Text('Mark all read')),
       ]),
@@ -419,7 +419,7 @@ class HubNotificationsPage extends ConsumerWidget {
                   isThreeLine: true,
                   onTap: () async {
                     if (item['is_read'] != true) {
-                      await Supabase.instance.client.from('notifications').update({'is_read': true, 'read_at': DateTime.now().toIso8601String()}).eq('id', item['id']);
+                      await Supabase.instance.client.rpc('mark_notification_read', params: {'p_notification_id': item['id']});
                       ref.invalidate(_hubNotificationsProvider);
                     }
                   },
