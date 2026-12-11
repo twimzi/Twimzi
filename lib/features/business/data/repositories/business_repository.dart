@@ -227,7 +227,11 @@ class BusinessRepository {
               })
           .toList(growable: false);
       if (acceptanceRows.isNotEmpty) {
-        await _client.from('user_policy_acceptance').insert(acceptanceRows);
+        await _client.from('user_policy_acceptance').upsert(
+          acceptanceRows,
+          onConflict: 'profile_id,legal_document_id,accepted_version',
+          ignoreDuplicates: true,
+        );
       }
     } catch (error) {
       try {
