@@ -40,12 +40,14 @@ class SearchNotifier extends StateNotifier<SearchState> {
   final SearchUseCase _searchUseCase;
 
   Timer? _debounce;
+  int _requestSequence = 0;
 
   Future<void> search(
       String query, {
         String? entityType,
       }) async {
     _debounce?.cancel();
+    final requestSequence = ++_requestSequence;
 
     state = state.copyWith(
       query: query,
@@ -75,6 +77,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
             limit: state.limit,
             offset: 0,
           );
+          if (requestSequence != _requestSequence) return;
 
           state = state.copyWith(
             results: results,
@@ -99,17 +102,21 @@ class SearchNotifier extends StateNotifier<SearchState> {
       return;
     }
 
+    final requestSequence = _requestSequence;
+    final currentQuery = state.query;
+    final currentEntityType = state.entityType;
     state = state.copyWith(
       isLoadingMore: true,
     );
 
     try {
       final results = await _searchUseCase(
-        query: state.query,
-        entityType: state.entityType,
+        query: currentQuery,
+        entityType: currentEntityType,
         limit: state.limit,
         offset: state.offset,
       );
+      if (requestSequence != _requestSequence) return;
 
       state = state.copyWith(
         results: [
@@ -130,6 +137,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
 
   void clear() {
     _debounce?.cancel();
+    _requestSequence++;
     state = SearchState.initial();
   }
 
