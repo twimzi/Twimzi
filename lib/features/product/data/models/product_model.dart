@@ -96,7 +96,7 @@ id: json['id'] as String,
 businessId: json['business_id'] as String,
 categoryId: json['category_id'] as String?,
 productCode: json['product_code'] as String,
-sku: json['sku'] as String,
+sku: json['sku']?.toString() ?? '',
 barcode: json['barcode'] as String?,
 productName: json['product_name'] as String,
 slug: json['slug'] as String,
@@ -115,11 +115,11 @@ mrp:
 costPrice:
 (json['cost_price'] ?? 0).toDouble(),
 stockQuantity:
-json['stock_quantity'] ?? 0,
+(json['stock_quantity'] as num?)?.toInt() ?? 0,
 minimumStock:
-json['minimum_stock'] ?? 0,
+(json['minimum_stock'] as num?)?.toInt() ?? 0,
 maximumStock:
-json['maximum_stock'] ?? 0,
+(json['maximum_stock'] as num?)?.toInt() ?? 0,
 weight:
 (json['weight'] ?? 0).toDouble(),
 length:
