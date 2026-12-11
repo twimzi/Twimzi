@@ -210,12 +210,17 @@ class BusinessRepository {
 
       // The registration wizard only submits after the user accepts the
       // business terms. Record the exact active document versions.
+      final legalNow = DateTime.now().toUtc().toIso8601String();
       final legalDocuments = await _client
           .from('legal_documents')
           .select('id,version')
           .eq('is_active', true)
           .eq('requires_acceptance', true)
-          .inFilter('audience', ['all', 'business']);
+          .eq('review_status', 'approved')
+          .not('published_at', 'is', null)
+          .inFilter('audience', ['all', 'business'])
+          .lte('effective_from', legalNow)
+          .or('expires_at.is.null,expires_at.gt.$legalNow');
       final acceptanceRows = (legalDocuments as List)
           .cast<Map<String, dynamic>>()
           .map((document) => <String, dynamic>{
