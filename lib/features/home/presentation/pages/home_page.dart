@@ -99,11 +99,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     ref.invalidate(activeBusinessStoriesProvider);
     ref.invalidate(_homeCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
+    ref.invalidate(_homeProductsProvider);
+    ref.invalidate(_homeCommunityPreviewProvider);
     await Future.wait([
       ref.read(businessesProvider.future),
       ref.read(nearbyBusinessesProvider.future),
       ref.read(_homeCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
+      ref.read(_homeProductsProvider.future),
+      ref.read(_homeCommunityPreviewProvider.future),
     ]);
   }
 
@@ -141,8 +145,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               _CreateAction(
                 icon: Icons.inventory_2_outlined,
-                title: 'Add a product',
-                subtitle: 'Manage products from your business dashboard',
+                title: 'Open Business Studio',
+                subtitle: 'Manage products and services for your business',
                 onTap: () {
                   Navigator.pop(sheetContext);
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage()));
@@ -150,11 +154,11 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               _CreateAction(
                 icon: Icons.local_offer_outlined,
-                title: 'Create an offer',
-                subtitle: 'Publish an offer for your customers',
+                title: 'Browse offers',
+                subtitle: 'Explore current offers from local businesses',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage()));
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage()));
                 },
               ),
             ],
