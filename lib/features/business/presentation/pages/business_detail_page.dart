@@ -533,7 +533,7 @@ class _BusinessGallerySectionState extends State<_BusinessGallerySection> {
 
   Future<List<String>> _loadImages() async {
     final rows = await Supabase.instance.client.rpc(
-      'get_public_business_media',
+      'get_public_business_gallery',
       params: {'p_business_id': widget.businessId},
     );
     if (rows is! List || rows.isEmpty) return const [];
