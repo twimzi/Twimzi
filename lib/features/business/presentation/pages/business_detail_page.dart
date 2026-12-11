@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/utils/business_workflow_utils.dart';
 import '../providers/business_provider.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../media/data/services/supabase_media_service.dart';
@@ -492,7 +493,7 @@ class _BusinessHoursSectionState extends State<_BusinessHoursSection> {
             child: Column(
               children: rows.map((row) {
                 final databaseDay = (row['day_of_week'] as num).toInt();
-                final day = databaseDay % 7;
+                final day = databaseWeekdayToUi(databaseDay);
                 final closed = row['is_closed'] == true;
                 final allDay = row['is_24_hours'] == true;
                 final opening = row['opening_time']?.toString().substring(0, 5);
