@@ -7,10 +7,25 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
-import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
+import 'twimzi_hub_pages.dart';
 import '../../../search/presentation/pages/search_page.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../discover/presentation/pages/discover_page.dart';
+import '../../../product/presentation/pages/products_page.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
+import '../../../service/presentation/pages/my_bookings_page.dart';
+import '../../../favorites/presentation/pages/favorites_page.dart';
+import '../pages/nearby_businesses_page.dart';
+import '../../../posts/presentation/pages/create_business_post_page.dart';
+import 'create_business_story_page.dart';
+import '../providers/nearby_business_provider.dart';
+import '../providers/selected_location_provider.dart';
+import '../widgets/business_stories_strip.dart';
+import '../widgets/home_location_selector.dart';
 
 final _homeCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -45,6 +60,24 @@ final _homeOffersProvider =
   return (response as List).cast<Map<String, dynamic>>();
 });
 
+
+final _homeProductsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client.rpc('get_public_products', params: {
+    'p_search': null,
+    'p_limit': 12,
+    'p_offset': 0,
+  });
+  return (rows as List).cast<Map<String, dynamic>>();
+});
+
+final _homeCommunityPreviewProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client.rpc('get_public_business_community_feed', params: {
+    'p_limit': 8,
+    'p_offset': 0,
+  });
+  return (rows as List).cast<Map<String, dynamic>>();
+});
+
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -54,24 +87,28 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   int _currentIndex = 0;
+  String _searchInitialQuery = '';
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   void _selectTab(int index) {
-    if (index == 2) {
-      _showCreateSheet();
-      return;
-    }
     setState(() => _currentIndex = index);
   }
 
   Future<void> _refresh() async {
     ref.invalidate(businessesProvider);
+    ref.invalidate(nearbyBusinessesProvider);
+    ref.invalidate(activeBusinessStoriesProvider);
     ref.invalidate(_homeCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
+    ref.invalidate(_homeProductsProvider);
+    ref.invalidate(_homeCommunityPreviewProvider);
     await Future.wait([
       ref.read(businessesProvider.future),
+      ref.read(nearbyBusinessesProvider.future),
       ref.read(_homeCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
+      ref.read(_homeProductsProvider.future),
+      ref.read(_homeCommunityPreviewProvider.future),
     ]);
   }
 
@@ -95,7 +132,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share an update with your community',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Post creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateBusinessPostPage()));
                 },
               ),
               _CreateAction(
@@ -104,25 +141,25 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Share a 24-hour business story',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Story creation is not connected to this navigation yet.');
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateBusinessStoryPage()));
                 },
               ),
               _CreateAction(
                 icon: Icons.inventory_2_outlined,
-                title: 'Add a product',
-                subtitle: 'Manage products from your business dashboard',
+                title: 'Open Business Studio',
+                subtitle: 'Manage products and services for your business',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage()));
                 },
               ),
               _CreateAction(
                 icon: Icons.local_offer_outlined,
-                title: 'Create an offer',
-                subtitle: 'Publish an offer for your customers',
+                title: 'Browse offers',
+                subtitle: 'Explore current offers from local businesses',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage()));
                 },
               ),
             ],
@@ -141,9 +178,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
-      1 => const SearchPage(),
-      3 => const ChatPage(),
-      4 => const BusinessPage(),
+      1 => const DiscoverPage(),
+      2 => SearchPage(initialQuery: _searchInitialQuery),
+      3 => const CommunityPage(),
+      4 => const ProfilePage(),
       _ => _homeTab(),
     };
 
@@ -162,8 +200,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
-              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
+              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('My businesses'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
+              ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatPage())); }),
+              ListTile(leading: const Icon(Icons.event_note_outlined), title: const Text('My bookings'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyBookingsPage())); }),
+              ListTile(leading: const Icon(Icons.article_outlined), title: const Text('Business news'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubNewsPage())); }),
+              ListTile(leading: const Icon(Icons.menu_book_outlined), title: const Text('Growth guides'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubBlogsPage())); }),
+              ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubSettingsPage())); }),
             ],
           ),
         ),
@@ -183,9 +226,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             label: 'Discover',
           ),
           NavigationDestination(
-            icon: Icon(Icons.add_circle_outline_rounded),
-            selectedIcon: Icon(Icons.add_circle_rounded),
-            label: 'Create',
+            icon: Icon(Icons.search_outlined),
+            selectedIcon: Icon(Icons.search_rounded),
+            label: 'Search',
           ),
           NavigationDestination(
             icon: Icon(Icons.forum_outlined),
@@ -193,9 +236,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             label: 'Community',
           ),
           NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Business',
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
           ),
         ],
       ),
@@ -205,8 +248,11 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _homeTab() {
     final businesses = ref.watch(businessesProvider);
+    final nearbyBusinesses = ref.watch(nearbyBusinessesProvider);
     final categories = ref.watch(_homeCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
+    final products = ref.watch(_homeProductsProvider);
+    final communityPreview = ref.watch(_homeCommunityPreviewProvider);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -217,8 +263,12 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
-            onNotifications: () => _showMessage(
-              'Your notifications will appear here when notification support is connected.',
+            onSearch: () => setState(() {
+              _searchInitialQuery = '';
+              _currentIndex = 2;
+            }),
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HubNotificationsPage()),
             ),
             onProfile: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -226,34 +276,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _currentIndex = 1),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE7ECEB)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded,
-                      color: TwimziColors.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Search businesses, products, services...',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: TwimziColors.textSecondary,
-                          ),
-                    ),
-                  ),
-                  const Icon(Icons.tune_rounded,
-                      color: TwimziColors.textSecondary),
-                ],
-              ),
+          const SizedBox(height: 14),
+          BusinessStoriesStrip(
+            onAddStory: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CreateBusinessStoryPage()),
             ),
           ),
           const SizedBox(height: 18),
@@ -265,6 +291,22 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ));
               } else if (item == 'Community') {
                 setState(() => _currentIndex = 3);
+              } else if (item == 'Nearby') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const NearbyBusinessesPage(),
+                ));
+              } else if (item == 'Products') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ProductsPage(),
+                ));
+              } else if (item == 'Services') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ServiceListPage(),
+                ));
+              } else if (item == 'Saved') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const FavoritesPage(),
+                ));
               } else {
                 setState(() => _currentIndex = 1);
               }
@@ -305,38 +347,36 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 24),
           _SectionHeading(
             title: 'Nearby businesses',
-            action: 'Explore',
-            onAction: () => setState(() => _currentIndex = 1),
+            action: 'See all',
+            onAction: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NearbyBusinessesPage())),
           ),
           const SizedBox(height: 12),
-          businesses.when(
-            loading: () => const _LoadingStrip(height: 184),
+          nearbyBusinesses.when(
+            loading: () => const _LoadingStrip(height: 150),
             error: (error, stack) => _InlineState(
-              message: 'Businesses could not be loaded.',
-              onRetry: () => ref.invalidate(businessesProvider),
+              message: 'Nearby businesses could not be loaded.',
+              onRetry: () => ref.invalidate(nearbyBusinessesProvider),
             ),
             data: (items) {
-              final active = items
-                  .where((item) => item.isActive && item.deletedAt == null)
-                  .toList();
-              if (active.isEmpty) {
+              if (ref.watch(selectedLocationProvider) == null) {
                 return const _EmptyStrip(
-                  icon: Icons.storefront_outlined,
-                  title: 'No businesses to show yet',
-                  subtitle: 'Businesses will appear here when they are available.',
+                  icon: Icons.location_searching_rounded,
+                  title: 'Choose your location',
+                  subtitle: 'Set your current location to discover approved businesses in your state.',
                 );
               }
-              return SizedBox(
-                height: 184,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: active.length > 10 ? 10 : active.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) => _BusinessCard(
-                    business: active[index],
-                    onTap: () => context.push('/business/${active[index].id}'),
-                  ),
-                ),
+              if (items.isEmpty) {
+                return const _EmptyStrip(
+                  icon: Icons.storefront_outlined,
+                  title: 'No nearby businesses yet',
+                  subtitle: 'There are no approved businesses with a mapped branch in this state yet.',
+                );
+              }
+              return Column(
+                children: items.take(10).map((business) => _NearbyBusinessCard(
+                  business: business,
+                  onTap: () => context.push('/business/${business.businessId}'),
+                )).toList(),
               );
             },
           ),
@@ -362,11 +402,50 @@ class _HomePageState extends ConsumerState<HomePage> {
                       final name =
                           category['category_name']?.toString() ?? 'Category';
                       return ActionChip(
-                        avatar: const Icon(Icons.grid_view_rounded, size: 17),
+                        avatar: Icon(_categoryIcon(category['icon_name']?.toString()), size: 17),
                         label: Text(name),
-                        onPressed: () => setState(() => _currentIndex = 1),
+                        onPressed: () => setState(() {
+                          _searchInitialQuery = name;
+                          _currentIndex = 2;
+                        }),
                       );
                     }).toList(),
+                  ),
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
+            title: 'Trending Products',
+            action: 'Explore',
+            onAction: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const ProductsPage(),
+            )),
+          ),
+          const SizedBox(height: 12),
+          products.when(
+            loading: () => const _LoadingStrip(height: 180),
+            error: (error, stack) => _InlineState(
+              message: 'Products could not be loaded.',
+              onRetry: () => ref.invalidate(_homeProductsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'No products to show yet',
+                    subtitle: 'Products published by businesses will appear here.',
+                  )
+                : SizedBox(
+                    height: 190,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => _HomeProductPreviewCard(
+                        product: items[index],
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => ProductDetailsPage(productId: items[index]['id'].toString()),
+                        )),
+                      ),
+                    ),
                   ),
           ),
           const SizedBox(height: 24),
@@ -393,6 +472,32 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           const SizedBox(height: 24),
           _SectionHeading(
+            title: 'Latest Community Posts',
+            action: 'Open feed',
+            onAction: () => setState(() => _currentIndex = 3),
+          ),
+          const SizedBox(height: 10),
+          communityPreview.when(
+            loading: () => const _LoadingStrip(height: 110),
+            error: (error, stack) => _InlineState(
+              message: 'Community posts could not be loaded.',
+              onRetry: () => ref.invalidate(_homeCommunityPreviewProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.forum_outlined,
+                    title: 'No community posts yet',
+                    subtitle: 'Business updates will appear here when published.',
+                  )
+                : Column(
+                    children: items.take(5).map((post) => _HomePostPreviewCard(
+                      post: post,
+                      onTap: () => setState(() => _currentIndex = 3),
+                    )).toList(),
+                  ),
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
             title: 'Your community',
             action: 'Open feed',
             onAction: () => setState(() => _currentIndex = 3),
@@ -407,16 +512,145 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
+class _NearbyBusinessCard extends StatelessWidget {
+  const _NearbyBusinessCard({required this.business, required this.onTap});
+  final NearbyBusiness business;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 9),
+    child: ListTile(
+      onTap: onTap,
+      leading: const CircleAvatar(
+        backgroundColor: Color(0xFFE1F3F0),
+        child: Icon(Icons.storefront_rounded, color: TwimziColors.primary),
+      ),
+      title: Text(business.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text([
+        business.businessType,
+        if (business.city.isNotEmpty) business.city,
+      ].join(' • ')),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(business.distanceLabel,
+            style: const TextStyle(color: TwimziColors.primary, fontWeight: FontWeight.w800)),
+          if (business.rating > 0)
+            Text('★ ${business.rating.toStringAsFixed(1)}',
+              style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    ),
+  );
+}
+
+IconData _categoryIcon(String? value) {
+  switch ((value ?? '').toLowerCase().replaceAll('-', '_')) {
+    case 'food': return Icons.restaurant_rounded;
+    case 'retail': return Icons.shopping_bag_rounded;
+    case 'healthcare': return Icons.medical_services_rounded;
+    case 'education': return Icons.school_rounded;
+    case 'automotive': return Icons.directions_car_rounded;
+    case 'beauty': return Icons.spa_rounded;
+    case 'home_services': return Icons.home_repair_service_rounded;
+    case 'professional': return Icons.business_center_rounded;
+    case 'electronics': return Icons.devices_rounded;
+    case 'agriculture': return Icons.agriculture_rounded;
+    case 'construction': return Icons.construction_rounded;
+    case 'industrial': return Icons.factory_rounded;
+    case 'manufacturing': return Icons.precision_manufacturing_rounded;
+    case 'fashion': return Icons.checkroom_rounded;
+    case 'wholesale': return Icons.inventory_2_rounded;
+    default: return Icons.storefront_rounded;
+  }
+}
+
+
+class _HomeProductPreviewCard extends StatelessWidget {
+  const _HomeProductPreviewCard({required this.product, required this.onTap});
+  final Map<String, dynamic> product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = product['thumbnail_url']?.toString() ?? '';
+    final price = (product['selling_price'] as num?)?.toDouble();
+    return SizedBox(
+      width: 158,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: SizedBox(
+                width: double.infinity,
+                child: image.isEmpty
+                  ? const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined, size: 38))
+                  : Image.network(image, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined, size: 38))),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(product['product_name']?.toString() ?? 'Product',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text(price == null ? 'Contact for price' : '₹${price.toStringAsFixed(0)}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+                Text(product['business_name']?.toString() ?? 'Local business',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePostPreviewCard extends StatelessWidget {
+  const _HomePostPreviewCard({required this.post, required this.onTap});
+  final Map<String, dynamic> post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      onTap: onTap,
+      leading: const CircleAvatar(
+        backgroundColor: Color(0xFFE1F3F0),
+        child: Icon(Icons.storefront_outlined, color: TwimziColors.primary),
+      ),
+      title: Text(post['title']?.toString() ?? 'Business update',
+        maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(
+        '${post['business_name'] ?? 'Business'} • ${post['short_description'] ?? post['description'] ?? ''}',
+        maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: const Icon(Icons.chevron_right_rounded),
+    ),
+  );
+}
+
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.onMenu,
     required this.onCreate,
+    required this.onSearch,
     required this.onNotifications,
     required this.onProfile,
   });
 
   final VoidCallback onMenu;
   final VoidCallback onCreate;
+  final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final VoidCallback onProfile;
 
@@ -429,18 +663,30 @@ class _HomeHeader extends StatelessWidget {
             icon: const Icon(Icons.menu_rounded),
           ),
           Expanded(
-            child: Image.asset(
-              'assets/logos/twimzi_logo.png',
-              height: 36,
-              alignment: Alignment.centerLeft,
-              errorBuilder: (_, __, ___) => Text(
-                'twimzi',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/logos/twimzi_logo.png',
+                  height: 28,
+                  alignment: Alignment.centerLeft,
+                  errorBuilder: (_, __, ___) => Text(
+                    'twimzi',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: TwimziColors.primary,
                       fontWeight: FontWeight.w800,
                     ),
-              ),
+                  ),
+                ),
+                const HomeLocationSelector(),
+              ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Search',
+            onPressed: onSearch,
+            icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
             tooltip: 'Create',

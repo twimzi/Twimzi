@@ -13,6 +13,8 @@ class CreateBusinessRequest {
   final String state;
   final String country;
   final String postalCode;
+  final double? latitude;
+  final double? longitude;
 
   final String phone;
   final String whatsapp;
@@ -42,6 +44,8 @@ class CreateBusinessRequest {
     required this.state,
     required this.country,
     required this.postalCode,
+    this.latitude,
+    this.longitude,
     required this.phone,
     required this.whatsapp,
     required this.email,
@@ -63,6 +67,8 @@ class CreateBusinessRequest {
           city.trim().isNotEmpty &&
           state.trim().isNotEmpty &&
           country.trim().isNotEmpty &&
+          latitude != null &&
+          longitude != null &&
           phone.trim().isNotEmpty;
 
   CreateBusinessRequest copyWith({
@@ -76,6 +82,8 @@ class CreateBusinessRequest {
     String? state,
     String? country,
     String? postalCode,
+    double? latitude,
+    double? longitude,
     String? phone,
     String? whatsapp,
     String? email,
@@ -99,6 +107,8 @@ class CreateBusinessRequest {
       state: state ?? this.state,
       country: country ?? this.country,
       postalCode: postalCode ?? this.postalCode,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
       email: email ?? this.email,

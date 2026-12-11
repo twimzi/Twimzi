@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers/product_provider.dart';
 import '../widgets/add_product/delete_product_dialog.dart';
 import 'edit_product_page.dart';
+import '../../../favorites/domain/entities/favorite.dart';
+import '../../../favorites/presentation/widgets/favorite_toggle_button.dart';
 
 class ProductDetailsPage extends ConsumerStatefulWidget {
   const ProductDetailsPage({
@@ -88,10 +91,15 @@ return Scaffold(
 appBar: AppBar(
 title: const Text('Product Details'),
 actions: [
+if (productAsync.hasValue)
+  FavoriteToggleButton(entityId: productAsync.value!.id, type: FavoriteType.product, iconOnly: true),
 productAsync.when(
 loading: () => const SizedBox.shrink(),
   error: (error, stackTrace) => const SizedBox.shrink(),
 data: (product) {
+if (product.createdBy != Supabase.instance.client.auth.currentUser?.id) {
+  return const SizedBox.shrink();
+}
 return PopupMenuButton<String>(
 onSelected: (value) async {
 switch (value) {
@@ -281,15 +289,12 @@ const SizedBox(height: 20),
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          ListTile(
-            leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text('Available Stock'),
-            trailing: Chip(
-              label: Text(
-                '${product.stockQuantity}',
-              ),
+          if (product.createdBy == Supabase.instance.client.auth.currentUser?.id)
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: const Text('Available Stock'),
+              trailing: Chip(label: Text('${product.stockQuantity}')),
             ),
-          ),
         ],
       ),
     ),

@@ -8,6 +8,7 @@ class AuthRepository {
 
   final SupabaseClient _client;
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  bool _googleInitialized = false;
 
   User? get currentUser => _client.auth.currentUser;
 
@@ -52,18 +53,14 @@ class AuthRepository {
     );
   }
 
-  Future<void> resendVerificationEmail() async {
-    final user = currentUser;
-
-    if (user == null) {
-      throw const AuthException(
-        'No authenticated user found.',
-      );
+  Future<void> resendVerificationEmail({required String email}) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty) {
+      throw const AuthException('The email address is missing.');
     }
-
     await _client.auth.resend(
       type: OtpType.signup,
-      email: user.email!,
+      email: normalizedEmail,
     );
   }
 
@@ -90,10 +87,13 @@ class AuthRepository {
     );
   }
   Future<AuthResponse> signInWithGoogle() async {
-    await _googleSignIn.initialize(
-      serverClientId:
-      '1097004014699-fq94d759sok1qb04f2rfrbosgo9ekg5p.apps.googleusercontent.com',
-    );
+    if (!_googleInitialized) {
+      await _googleSignIn.initialize(
+        serverClientId:
+            '1097004014699-fq94d759sok1qb04f2rfrbosgo9ekg5p.apps.googleusercontent.com',
+      );
+      _googleInitialized = true;
+    }
 
     final GoogleSignInAccount account =
     await _googleSignIn.authenticate();

@@ -35,11 +35,13 @@ class _EmailVerificationPageState
         context.go(AppRoutes.home);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Your email is not verified yet.',
-            ),
-          ),
+          const SnackBar(content: Text('Your email is not verified yet.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Verification check failed: $error')),
         );
       }
     } finally {
@@ -52,19 +54,18 @@ class _EmailVerificationPageState
   }
 
   Future<void> _resendVerification() async {
-    await ref
-        .read(authProvider.notifier)
-        .resendVerificationEmail();
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Verification email sent successfully.',
-        ),
-      ),
-    );
+    try {
+      await ref.read(authProvider.notifier).resendVerificationEmail();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Verification email sent successfully.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Verification email could not be sent: $error')),
+      );
+    }
   }
 
   Future<void> _logout() async {

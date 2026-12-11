@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/email_verification_page.dart';
@@ -22,7 +23,10 @@ class AppRoutes {
   static const String businessRegistration = '/business/register';
 }
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final GoRouter appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   debugLogDiagnostics: true,
   initialLocation: AppRoutes.splash,
   routes: [

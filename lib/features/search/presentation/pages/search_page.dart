@@ -9,7 +9,9 @@ import '../widgets/search_loading_widget.dart';
 import '../widgets/search_result_tile.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -22,6 +24,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    if (widget.initialQuery.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(searchProvider.notifier).search(widget.initialQuery);
+        }
+      });
+    }
   }
 
   void _onScroll() {
@@ -69,6 +78,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               builder: (_) {
                 if (state.isLoading && state.results.isEmpty) {
                   return const SearchLoadingWidget();
+                }
+
+                if (state.results.isEmpty && state.errorMessage != null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off_outlined, size: 44),
+                          const SizedBox(height: 10),
+                          const Text('Search is temporarily unavailable.'),
+                          const SizedBox(height: 8),
+                          Text(state.errorMessage!, textAlign: TextAlign.center),
+                          TextButton.icon(
+                            onPressed: () => ref.read(searchProvider.notifier).search(state.query),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
                 if (state.results.isEmpty) {

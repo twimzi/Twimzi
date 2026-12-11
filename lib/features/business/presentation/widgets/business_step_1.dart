@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers/business_registration_provider.dart';
 
@@ -34,19 +35,9 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
     'Other',
   ];
 
-  final List<String> categories = const [
-    'Electronics',
-    'Fashion',
-    'Agriculture',
-    'Food',
-    'Automobile',
-    'Home Services',
-    'Medical',
-    'Education',
-    'Beauty',
-    'Construction',
-    'Other',
-  ];
+  List<String> _categories = const [];
+  bool _categoriesLoading = true;
+  String? _categoriesError;
 
   @override
   void initState() {
@@ -75,6 +66,7 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
     _businessNameController.addListener(_saveData);
     _taglineController.addListener(_saveData);
     _descriptionController.addListener(_saveData);
+    _loadCategories();
   }
 
   @override
@@ -104,6 +96,40 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
       businessType: _businessType!,
       category: _category!,
     );
+  }
+
+  Future<void> _loadCategories() async {
+    setState(() {
+      _categoriesLoading = true;
+      _categoriesError = null;
+    });
+    try {
+      final rows = await Supabase.instance.client
+          .from('categories')
+          .select('category_name')
+          .eq('is_active', true)
+          .isFilter('deleted_at', null)
+          .order('sort_order');
+      final loaded = (rows as List)
+          .cast<Map<String, dynamic>>()
+          .map((row) => row['category_name']?.toString().trim() ?? '')
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() {
+        _categories = loaded;
+        if (_category != null && !loaded.contains(_category)) {
+          _category = null;
+        }
+        _categoriesLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _categoriesLoading = false;
+        _categoriesError = 'Business categories could not be loaded. Check your connection and retry.';
+      });
+    }
   }
 
   InputDecoration decoration(
@@ -197,18 +223,29 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
 
           DropdownButtonFormField<String>(
             initialValue: _category,
+            isExpanded: true,
+            items: _categories
+                .map((category) => DropdownMenuItem(
+                      value: category,
+                      child: Text(category),
+                    ))
+                .toList(growable: false),
+            hint: Text(_categoriesLoading ? 'Loading categories...' : 'Choose a category'),
             decoration: decoration(
               'Category',
               Icons.apps,
+            ).copyWith(
+              suffixIcon: _categoriesLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
             ),
-            items: categories
-                .map(
-                  (category) => DropdownMenuItem(
-                value: category,
-                child: Text(category),
-              ),
-            )
-                .toList(),
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Select category';
@@ -224,6 +261,18 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
             },
           ),
 
+          if (_categoriesError != null) ...[
+            const SizedBox(height: 8),
+            Text(_categoriesError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _categoriesLoading ? null : _loadCategories,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry categories'),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           Card(
             elevation: 2,

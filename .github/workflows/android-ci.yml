@@ -67,3 +67,6 @@ jobs:
 
       - name: Type-check upload-media
         run: deno check --no-lock supabase/functions/upload-media/index.ts
+
+      - name: Type-check process-push-queue
+        run: deno check --no-lock supabase/functions/process-push-queue/index.ts

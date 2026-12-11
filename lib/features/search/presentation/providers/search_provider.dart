@@ -40,12 +40,14 @@ class SearchNotifier extends StateNotifier<SearchState> {
   final SearchUseCase _searchUseCase;
 
   Timer? _debounce;
+  int _requestSequence = 0;
 
   Future<void> search(
       String query, {
         String? entityType,
       }) async {
     _debounce?.cancel();
+    final requestSequence = ++_requestSequence;
 
     state = state.copyWith(
       query: query,
@@ -75,6 +77,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
             limit: state.limit,
             offset: 0,
           );
+          if (requestSequence != _requestSequence) return;
 
           state = state.copyWith(
             results: results,
@@ -83,6 +86,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
             hasMore: results.length == state.limit,
           );
         } catch (e) {
+          if (requestSequence != _requestSequence) return;
           state = state.copyWith(
             isLoading: false,
             errorMessage: e.toString(),
@@ -99,17 +103,23 @@ class SearchNotifier extends StateNotifier<SearchState> {
       return;
     }
 
+    final requestSequence = _requestSequence;
+    final currentQuery = state.query;
+    final currentEntityType = state.entityType;
+    final currentLimit = state.limit;
+    final currentOffset = state.offset;
     state = state.copyWith(
       isLoadingMore: true,
     );
 
     try {
       final results = await _searchUseCase(
-        query: state.query,
-        entityType: state.entityType,
-        limit: state.limit,
-        offset: state.offset,
+        query: currentQuery,
+        entityType: currentEntityType,
+        limit: currentLimit,
+        offset: currentOffset,
       );
+      if (requestSequence != _requestSequence) return;
 
       state = state.copyWith(
         results: [
@@ -121,6 +131,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
         isLoadingMore: false,
       );
     } catch (e) {
+      if (requestSequence != _requestSequence) return;
       state = state.copyWith(
         isLoadingMore: false,
         errorMessage: e.toString(),
@@ -130,6 +141,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
 
   void clear() {
     _debounce?.cancel();
+    _requestSequence++;
     state = SearchState.initial();
   }
 

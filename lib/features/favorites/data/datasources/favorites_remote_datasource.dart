@@ -5,60 +5,39 @@ import '../models/favorite_model.dart';
 
 abstract class FavoritesRemoteDataSource {
   Future<List<FavoriteModel>> getFavorites();
-
-  Future<List<FavoriteModel>> getFavoritesByType({
-    required FavoriteType type,
-  });
-
-  Future<bool> isFavorite({
-    required String entityId,
-    required FavoriteType type,
-  });
-
-  Future<void> addFavorite({
-    required String entityId,
-    required FavoriteType type,
-  });
-
-  Future<void> removeFavorite({
-    required String entityId,
-    required FavoriteType type,
-  });
-
-  Future<void> toggleFavorite({
-    required String entityId,
-    required FavoriteType type,
-  });
-
+  Future<List<FavoriteModel>> getFavoritesByType({required FavoriteType type});
+  Future<bool> isFavorite({required String entityId, required FavoriteType type});
+  Future<void> addFavorite({required String entityId, required FavoriteType type});
+  Future<void> removeFavorite({required String entityId, required FavoriteType type});
+  Future<void> toggleFavorite({required String entityId, required FavoriteType type});
   Future<void> clearFavorites();
 }
 
-class FavoritesRemoteDataSourceImpl
-    implements FavoritesRemoteDataSource {
-  FavoritesRemoteDataSourceImpl({
-    required SupabaseClient supabaseClient,
-  }) : _supabase = supabaseClient;
+class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
+  FavoritesRemoteDataSourceImpl({required SupabaseClient supabaseClient})
+      : _supabase = supabaseClient;
 
   final SupabaseClient _supabase;
-
   static const _table = 'favorites';
+
+  String _requireUserId() {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Sign in to manage saved items.');
+    }
+    return userId;
+  }
 
   @override
   Future<List<FavoriteModel>> getFavorites() async {
     final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      return const [];
-    }
+    if (userId == null) return const [];
 
     final response = await _supabase
         .from(_table)
-        .select()
-        .eq('user_id', userId)
-        .order(
-      'created_at',
-      ascending: false,
-    );
+        .select('id,profile_id,entity_id,entity_type,created_at')
+        .eq('profile_id', userId)
+        .order('created_at', ascending: false);
 
     return (response as List<dynamic>)
         .cast<Map<String, dynamic>>()
@@ -71,20 +50,14 @@ class FavoritesRemoteDataSourceImpl
     required FavoriteType type,
   }) async {
     final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      return const [];
-    }
+    if (userId == null) return const [];
 
     final response = await _supabase
         .from(_table)
-        .select()
-        .eq('user_id', userId)
+        .select('id,profile_id,entity_id,entity_type,created_at')
+        .eq('profile_id', userId)
         .eq('entity_type', type.name)
-        .order(
-      'created_at',
-      ascending: false,
-    );
+        .order('created_at', ascending: false);
 
     return (response as List<dynamic>)
         .cast<Map<String, dynamic>>()
@@ -98,15 +71,12 @@ class FavoritesRemoteDataSourceImpl
     required FavoriteType type,
   }) async {
     final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      return false;
-    }
+    if (userId == null) return false;
 
     final response = await _supabase
         .from(_table)
         .select('id')
-        .eq('user_id', userId)
+        .eq('profile_id', userId)
         .eq('entity_id', entityId)
         .eq('entity_type', type.name)
         .maybeSingle();
@@ -119,19 +89,12 @@ class FavoritesRemoteDataSourceImpl
     required String entityId,
     required FavoriteType type,
   }) async {
-    final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      throw const AuthException(
-        'User is not authenticated.',
-      );
-    }
-
-    await _supabase.from(_table).insert({
-      'user_id': userId,
+    final userId = _requireUserId();
+    await _supabase.from(_table).upsert({
+      'profile_id': userId,
       'entity_id': entityId,
       'entity_type': type.name,
-    });
+    }, onConflict: 'profile_id,entity_type,entity_id', ignoreDuplicates: true);
   }
 
   @override
@@ -140,15 +103,12 @@ class FavoritesRemoteDataSourceImpl
     required FavoriteType type,
   }) async {
     final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      return;
-    }
+    if (userId == null) return;
 
     await _supabase
         .from(_table)
         .delete()
-        .eq('user_id', userId)
+        .eq('profile_id', userId)
         .eq('entity_id', entityId)
         .eq('entity_type', type.name);
   }
@@ -158,35 +118,17 @@ class FavoritesRemoteDataSourceImpl
     required String entityId,
     required FavoriteType type,
   }) async {
-    final exists = await isFavorite(
-      entityId: entityId,
-      type: type,
-    );
-
-    if (exists) {
-      await removeFavorite(
-        entityId: entityId,
-        type: type,
-      );
+    if (await isFavorite(entityId: entityId, type: type)) {
+      await removeFavorite(entityId: entityId, type: type);
     } else {
-      await addFavorite(
-        entityId: entityId,
-        type: type,
-      );
+      await addFavorite(entityId: entityId, type: type);
     }
   }
 
   @override
   Future<void> clearFavorites() async {
     final userId = _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      return;
-    }
-
-    await _supabase
-        .from(_table)
-        .delete()
-        .eq('user_id', userId);
+    if (userId == null) return;
+    await _supabase.from(_table).delete().eq('profile_id', userId);
   }
 }

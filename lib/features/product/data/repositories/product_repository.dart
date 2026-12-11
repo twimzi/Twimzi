@@ -63,21 +63,26 @@ json as Map<String, dynamic>,
 .toList();
 }
 
-Future<ProductModel> getProduct(
-String id,
-) async {
-final response = await _client
-.from('products')
-.select()
-.eq(
-'id',
-id,
-)
-.single();
-
-return ProductModel.fromJson(
-response,
-);
+Future<ProductModel> getProduct(String id) async {
+  try {
+    final response = await _client.from('products')
+        .select().eq('id', id).single();
+    return ProductModel.fromJson(response);
+  } catch (_) {
+    final rows = await _client.rpc('get_public_products', params: {
+      'p_search': id,
+      'p_limit': 1,
+      'p_offset': 0,
+    });
+    final matches = (rows as List)
+        .cast<Map<String, dynamic>>()
+        .where((row) => row['id'].toString() == id)
+        .toList(growable: false);
+    if (matches.isEmpty) {
+      throw Exception('Product not found or not publicly available.');
+    }
+    return ProductModel.fromJson(matches.first);
+  }
 }
 
 Future<String> createProduct(
