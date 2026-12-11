@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/models/create_business_request.dart';
+import '../../domain/utils/business_workflow_utils.dart';
 import '../models/business_model.dart';
 import '../../../media/data/services/supabase_media_service.dart';
 
@@ -10,12 +11,6 @@ class BusinessRepository {
 
   final SupabaseClient _client;
 
-  String _normalizeHandle(String value) => value
-      .trim()
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9_]+'), '_')
-      .replaceAll(RegExp(r'_+'), '_')
-      .replaceAll(RegExp(r'^_|_
   BusinessModel _publicBusiness(dynamic row) {
     if (row is! Map) {
       throw const FormatException('Business response was not an object.');
@@ -114,7 +109,7 @@ class BusinessRepository {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-|-$'), '');
     final customHandle = request.handle?.trim().isNotEmpty == true;
-    var handle = _normalizeHandle(
+    var handle = normalizeBusinessHandle(
       customHandle ? request.handle! : request.businessName,
     );
     if (handle.length < 3) {
@@ -304,7 +299,7 @@ class BusinessRepository {
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Sign in to update your business handle.');
-    final normalized = _normalizeHandle(handle);
+    final normalized = normalizeBusinessHandle(handle);
     if (normalized.isEmpty) {
       throw const PostgrestException(message: 'Enter a valid business handle.');
     }
