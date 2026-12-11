@@ -102,7 +102,7 @@ class _BusinessMediaGalleryPageState extends State<BusinessMediaGalleryPage> {
       if (isLogo || isCover) {
         final oldId = isLogo ? _logoId : _coverId;
         await _client.from('businesses').update({
-          isLogo ? 'logo_media_id' : 'cover_media_id': upload.mediaId,
+          (isLogo ? 'logo_media_id' : 'cover_media_id'): upload.mediaId,
           'updated_by': user.id,
         }).eq('id', widget.businessId).eq('owner_profile_id', user.id);
         if (isLogo) {
