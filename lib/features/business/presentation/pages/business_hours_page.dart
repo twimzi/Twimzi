@@ -53,8 +53,9 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
           .isFilter('deleted_at', null)
           .order('day_of_week');
       for (final row in (rows as List).cast<Map<String, dynamic>>()) {
-        final day = (row['day_of_week'] as num).toInt();
-        if (day < 0 || day > 6) continue;
+        final databaseDay = (row['day_of_week'] as num).toInt();
+        if (databaseDay < 1 || databaseDay > 7) continue;
+        final day = databaseDay % 7;
         _hours[day] = _DayHours(
           day: day,
           opening: _parseTime(row['opening_time']) ?? const TimeOfDay(hour: 9, minute: 0),
@@ -113,7 +114,7 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
     try {
       final payload = _hours.map((day) => <String, dynamic>{
         'branch_id': _branchId,
-        'day_of_week': day.day,
+        'day_of_week': day.day == 0 ? 7 : day.day,
         'opening_time': day.isClosed || day.is24Hours ? null : _formatTime(day.opening),
         'closing_time': day.isClosed || day.is24Hours ? null : _formatTime(day.closing),
         'is_closed': day.isClosed,
