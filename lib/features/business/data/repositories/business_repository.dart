@@ -69,7 +69,7 @@ class BusinessRepository {
   Future<BusinessModel?> getBusinessByHandle(String handle) async {
     final response = await _client.rpc(
       'get_public_business_profile_by_handle',
-      params: {'p_handle': handle.trim()},
+      params: {'requested_handle': handle.trim()},
     );
     return response == null ? null : _publicBusiness(response);
   }
