@@ -7,6 +7,7 @@ import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
 
 class BusinessDetailPage extends ConsumerWidget {
   const BusinessDetailPage({super.key, required this.businessId});
@@ -74,6 +75,24 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
+              _BusinessProductsSection(businessId: item.id),
+              const SizedBox(height: 18),
+              _BusinessServicesSection(businessId: item.id),
+              if ((item.whatsappNumber ?? '').isNotEmpty) ...[
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      final digits = item.whatsappNumber!.replaceAll(RegExp(r'[^0-9]'), '');
+                      launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
+                    },
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('Chat on WhatsApp'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
               if (item.ownerProfileId.isNotEmpty && Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId) ...[
                 SizedBox(
                   width: double.infinity,
@@ -138,6 +157,128 @@ class BusinessDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _BusinessProductsSection extends StatelessWidget {
+  const _BusinessProductsSection({required this.businessId});
+  final String businessId;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: Supabase.instance.client.rpc('get_public_business_products', params: {
+      'p_business_id': businessId, 'p_limit': 12, 'p_offset': 0,
+    }).then((rows) => (rows as List).cast<Map<String, dynamic>>()),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      final products = snapshot.data!;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Products', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 184,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: products.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final product = products[index];
+              final image = product['thumbnail_url']?.toString() ?? '';
+              final price = (product['selling_price'] as num?)?.toDouble();
+              return SizedBox(
+                width: 148,
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ProductDetailsPage(productId: product['id'].toString()),
+                    )),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: image.isEmpty
+                            ? const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined, size: 36))
+                            : Image.network(image, fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined))),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(product['product_name']?.toString() ?? 'Product', maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                          if (price != null) Text('₹${price.toStringAsFixed(0)}'),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ]);
+    },
+  );
+}
+
+class _BusinessServicesSection extends StatelessWidget {
+  const _BusinessServicesSection({required this.businessId});
+  final String businessId;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: Supabase.instance.client.rpc('get_public_business_services', params: {
+      'p_business_id': businessId, 'p_limit': 12, 'p_offset': 0,
+    }).then((rows) => (rows as List).cast<Map<String, dynamic>>()),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      final services = snapshot.data!;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Services', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        ...services.map((service) => Card(
+          child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.handyman_outlined)),
+            title: Text(service['service_name']?.toString() ?? 'Service'),
+            subtitle: Text(service['short_description']?.toString() ?? ''),
+            trailing: service['price'] == null
+              ? const Icon(Icons.chevron_right_rounded)
+              : Text('₹${(service['price'] as num).toStringAsFixed(0)}'),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (sheetContext) => SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(service['service_name']?.toString() ?? 'Service', style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 10),
+                    Text(service['description']?.toString().isNotEmpty == true
+                      ? service['description'].toString()
+                      : service['short_description']?.toString() ?? 'No description available.'),
+                    const SizedBox(height: 12),
+                    if (service['booking_required'] == true)
+                      const Text('Booking required'),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        )),
+      ]);
+    },
+  );
 }
 
 class _ContactRow extends StatelessWidget {
