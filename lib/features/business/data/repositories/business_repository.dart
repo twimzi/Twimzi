@@ -207,6 +207,28 @@ class BusinessRepository {
           'display_order': index,
         });
       }
+
+      // The registration wizard only submits after the user accepts the
+      // business terms. Record the exact active document versions.
+      final legalDocuments = await _client
+          .from('legal_documents')
+          .select('id,version')
+          .eq('is_active', true)
+          .eq('requires_acceptance', true)
+          .inFilter('audience', ['all', 'business']);
+      final acceptanceRows = (legalDocuments as List)
+          .cast<Map<String, dynamic>>()
+          .map((document) => <String, dynamic>{
+                'profile_id': user.id,
+                'legal_document_id': document['id'],
+                'accepted_version': document['version'],
+                'acceptance_source': 'app',
+                'metadata': {'business_id': businessId, 'flow': 'business_registration'},
+              })
+          .toList(growable: false);
+      if (acceptanceRows.isNotEmpty) {
+        await _client.from('user_policy_acceptance').insert(acceptanceRows);
+      }
     } catch (error) {
       try {
         await _client.from('business_media').delete().eq('business_id', businessId);
