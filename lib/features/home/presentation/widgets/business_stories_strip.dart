@@ -183,7 +183,7 @@ class _StoryViewerState extends State<_StoryViewer> {
   @override
   void initState() {
     super.initState();
-    _loadLikeState(_currentIndex);
+    _loadLikeState(widget.initialIndex);
   }
 
   @override
