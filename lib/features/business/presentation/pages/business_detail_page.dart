@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../chat/presentation/pages/chat_page.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
@@ -71,6 +74,47 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
+              if (item.ownerProfileId.isNotEmpty && Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final user = Supabase.instance.client.auth.currentUser;
+                      if (user == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Sign in to message this business.')),
+                        );
+                        return;
+                      }
+                      try {
+                        final conversationId = await Supabase.instance.client.rpc(
+                          'create_direct_conversation',
+                          params: {
+                            'p_target_profile_id': item.ownerProfileId,
+                            'p_target_business_id': item.id,
+                            'p_source_business_id': null,
+                            'p_title': item.businessName,
+                          },
+                        );
+                        if (!context.mounted) return;
+                        Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => ChatPage(
+                            initialConversationId: conversationId.toString(),
+                            initialTitle: item.businessName,
+                          ),
+                        ));
+                      } catch (error) {
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Could not start chat: $error')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    label: const Text('Message business'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
               if ((item.email ?? '').isNotEmpty || (item.phone ?? '').isNotEmpty ||
                   (item.website ?? '').isNotEmpty) ...[
                 Text('Contact', style: Theme.of(context).textTheme.titleLarge),

@@ -15,18 +15,15 @@ class BusinessRepository {
   // ---------------------------------------------------------------------------
 
   Future<List<BusinessModel>> getBusinesses() async {
-    final response = await _client
-        .from('businesses')
-        .select()
-        .order('business_name');
-
+    final response = await _client.rpc('get_public_businesses', params: {
+      'p_search': null,
+      'p_limit': 100,
+      'p_offset': 0,
+    });
     return (response as List)
-        .map(
-          (e) => BusinessModel.fromJson(
-        e as Map<String, dynamic>,
-      ),
-    )
-        .toList();
+        .cast<Map<String, dynamic>>()
+        .map(BusinessModel.fromJson)
+        .toList(growable: false);
   }
 
   Future<List<BusinessModel>> getMyBusinesses() async {
@@ -54,19 +51,21 @@ class BusinessRepository {
         .toList();
   }
 
-  Future<BusinessModel> getBusiness(
-      String id,
-      ) async {
-    final response = await _client
-        .from('businesses')
-        .select()
-        .eq(
-      'id',
-      id,
-    )
-        .single();
+  Future<BusinessModel> getBusiness(String id) async {
+    final publicRows = await _client.rpc('get_public_businesses', params: {
+      'p_search': null,
+      'p_limit': 100,
+      'p_offset': 0,
+    });
+    final matches = (publicRows as List)
+        .cast<Map<String, dynamic>>()
+        .where((row) => row['id'].toString() == id)
+        .toList(growable: false);
+    if (matches.isNotEmpty) return BusinessModel.fromJson(matches.first);
 
-    return BusinessModel.fromJson(response);
+    final ownBusiness = await _client.from('businesses')
+        .select().eq('id', id).single();
+    return BusinessModel.fromJson(ownBusiness);
   }
 
   Future<BusinessModel?> getBusinessByHandle(
@@ -103,30 +102,16 @@ class BusinessRepository {
     return response != null;
   }
 
-  Future<List<BusinessModel>> searchBusinesses(
-      String keyword,
-      ) async {
-    if (keyword.trim().isEmpty) {
-      return getBusinesses();
-    }
-
-    final response = await _client
-        .from('businesses')
-        .select()
-        .or(
-      'business_name.ilike.%$keyword%,'
-          'legal_name.ilike.%$keyword%,'
-          'public_handle.ilike.%$keyword%',
-    )
-        .order('business_name');
-
+  Future<List<BusinessModel>> searchBusinesses(String keyword) async {
+    final response = await _client.rpc('get_public_businesses', params: {
+      'p_search': keyword.trim().isEmpty ? null : keyword.trim(),
+      'p_limit': 100,
+      'p_offset': 0,
+    });
     return (response as List)
-        .map(
-          (e) => BusinessModel.fromJson(
-        e as Map<String, dynamic>,
-      ),
-    )
-        .toList();
+        .cast<Map<String, dynamic>>()
+        .map(BusinessModel.fromJson)
+        .toList(growable: false);
   }
 
   // ---------------------------------------------------------------------------

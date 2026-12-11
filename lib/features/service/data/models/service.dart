@@ -65,13 +65,13 @@ class ServiceModel {
       description: json['description'] as String?,
       durationMinutes: json['duration_minutes'] as int?,
       startingPrice:
-      (json['starting_price'] as num?)?.toDouble() ?? 0,
+      (json['starting_price'] ?? json['price'] as num?)?.toDouble() ?? 0,
       currencyId: json['currency_id'] as String?,
       thumbnailMediaId: json['thumbnail_media_id'] as String?,
       isFeatured: json['is_featured'] as bool? ?? false,
       isActive: json['is_active'] as bool? ?? true,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
       createdBy: json['created_by'] as String?,
       updatedBy: json['updated_by'] as String?,
       deletedAt: json['deleted_at'] != null

@@ -1,206 +1,188 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class ServiceListPage extends StatelessWidget {
+import '../../data/models/service.dart';
+
+class ServiceListPage extends StatefulWidget {
   const ServiceListPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Services'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // TODO: Navigate to Add Service
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Service'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          // TODO: Refresh services
-        },
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Search services...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        // TODO: Filter
-                      },
-                      icon: const Icon(Icons.filter_list),
-                    ),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-              ),
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                    return _ServiceCard(
-                      serviceName: 'Service ${index + 1}',
-                      category: 'General',
-                      price: '₹499',
-                      duration: '30 min',
-                      active: true,
-                      featured: index.isEven,
-                      onTap: () {
-                        // TODO: Open Details
-                      },
-                    );
-                  },
-                  childCount: 12,
-                ),
-                gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: .82,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  State<ServiceListPage> createState() => _ServiceListPageState();
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({
-    required this.serviceName,
-    required this.category,
-    required this.price,
-    required this.duration,
-    required this.active,
-    required this.featured,
-    required this.onTap,
-  });
+class _ServiceListPageState extends State<ServiceListPage> {
+  final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+  late Future<List<ServiceModel>> _future;
+  String _query = '';
 
-  final String serviceName;
-  final String category;
-  final String price;
-  final String duration;
-  final bool active;
-  final bool featured;
-  final VoidCallback onTap;
+  Future<List<ServiceModel>> _load() async {
+    final rows = await _client.rpc('get_public_services', params: {
+      'p_search': _query.isEmpty ? null : _query,
+      'p_limit': 100,
+      'p_offset': 0,
+    });
+    return (rows as List).cast<Map<String, dynamic>>()
+      .map(ServiceModel.fromJson).toList(growable: false);
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
 
-    return Card(
-      elevation: 1,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius:
-                    BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.design_services,
-                    size: 48,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-              const SizedBox(height: 12),
+  void _search(String value) {
+    _query = value.trim();
+    setState(() => _future = _load());
+  }
 
-              Text(
-                serviceName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
-              ),
+  Future<void> _refresh() async {
+    setState(() => _future = _load());
+    await _future;
+  }
 
-              const SizedBox(height: 4),
-
-              Text(
-                category,
-                style: theme.textTheme.bodySmall,
-              ),
-
-              const Spacer(),
-
-              Text(
-                price,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              Row(
-                children: [
-                  const Icon(
-                    Icons.schedule,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      duration,
-                      style:
-                      theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              Row(
-                children: [
-                  Chip(
-                    label: Text(
-                      active
-                          ? 'Active'
-                          : 'Draft',
-                    ),
-                  ),
-                  const Spacer(),
-                  if (featured)
-                    const Icon(
-                      Icons.star,
-                      color: Colors.amber,
-                      size: 20,
-                    ),
-                ],
-              ),
-            ],
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Services'),
+      actions: [
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+      ],
+    ),
+    body: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: TextField(
+          controller: _searchController,
+          onSubmitted: _search,
+          onChanged: (value) {
+            if (value.trim().isEmpty) _search('');
+          },
+          decoration: InputDecoration(
+            hintText: 'Search services',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(
+              onPressed: () {
+                _searchController.clear();
+                _search('');
+              },
+              icon: const Icon(Icons.close_rounded),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
       ),
-    );
-  }
+      Expanded(
+        child: FutureBuilder<List<ServiceModel>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) return _ServiceState(
+              icon: Icons.cloud_off_outlined,
+              title: 'Services could not be loaded',
+              message: snapshot.error.toString(),
+              onRetry: _refresh,
+            );
+            final items = snapshot.data ?? [];
+            if (items.isEmpty) return _ServiceState(
+              icon: Icons.handyman_outlined,
+              title: _query.isEmpty ? 'No public services yet' : 'No matching services',
+              message: _query.isEmpty
+                ? 'Services from approved businesses will appear here.'
+                : 'Try another service name.',
+              onRetry: _refresh,
+            );
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final service = items[index];
+                  return Card(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: CircleAvatar(
+                        radius: 28,
+                        backgroundColor: const Color(0xFFEAF5F3),
+                        child: Icon(Icons.handyman_outlined,
+                          color: Theme.of(context).colorScheme.primary),
+                      ),
+                      title: Text(service.serviceName,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text([
+                        if ((service.shortDescription ?? '').isNotEmpty) service.shortDescription!,
+                        'From ₹${service.startingPrice.toStringAsFixed(0)}',
+                        if (service.durationMinutes != null && service.durationMinutes! > 0)
+                          '${service.durationMinutes} min',
+                      ].join(' • '), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showModalBottomSheet<void>(
+                        context: context,
+                        showDragHandle: true,
+                        builder: (context) => SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.all(22),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(service.serviceName,
+                                  style: Theme.of(context).textTheme.titleLarge),
+                                const SizedBox(height: 10),
+                                Text(service.description?.isNotEmpty == true
+                                  ? service.description! : service.shortDescription ?? 'No description available.'),
+                                const SizedBox(height: 14),
+                                Text('Starting price: ₹${service.startingPrice.toStringAsFixed(0)}'),
+                                if (service.durationMinutes != null)
+                                  Text('Duration: ${service.durationMinutes} minutes'),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    ]),
+  );
+}
+
+class _ServiceState extends StatelessWidget {
+  const _ServiceState({required this.icon, required this.title, required this.message, this.onRetry});
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 14),
+        Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        Text(message, textAlign: TextAlign.center),
+        if (onRetry != null) TextButton.icon(
+          onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
+      ]),
+    ),
+  );
 }
