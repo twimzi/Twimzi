@@ -1,14 +1,12 @@
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 android {
     namespace = "com.twimzi.app"
-    // AndroidX dependencies used by geocoding_android require API 34+.
-    // Keep compileSdk independent from targetSdk so this does not opt users
-    // into new Android runtime behavior.
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -18,10 +16,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.twimzi.app"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -30,8 +25,6 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own release signing config.
-            // Debug signing is retained so local release runs continue to work.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
