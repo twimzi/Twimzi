@@ -35,7 +35,7 @@ class _BusinessGrowthPageState extends State<BusinessGrowthPage> {
       final user = _client.auth.currentUser;
       if (user == null) throw const AuthException('Sign in to view your growth centre.');
       final business = await _client.from('businesses')
-          .select('id,business_name,slug,description,phone,whatsapp_number,website,established_year,profile_completion,verification_status,business_status')
+          .select('id,business_name,slug,business_type,description,phone,whatsapp_number,website,established_year,profile_completion,verification_status,business_status')
           .eq('id', widget.businessId)
           .eq('owner_profile_id', user.id)
           .isFilter('deleted_at', null)
