@@ -96,7 +96,7 @@ SET search_path = pg_catalog, public
 AS $function$
   SELECT public.get_public_business_profile(b.id)
   FROM public.businesses b
-  WHERE lower(b.public_handle) = lower(trim(requested_handle))
+  WHERE lower(b.public_handle) = lower(trim(p_handle))
     AND b.is_active = true
     AND b.deleted_at IS NULL
     AND b.business_status = 'approved'::public.business_status
