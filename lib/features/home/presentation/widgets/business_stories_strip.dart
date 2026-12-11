@@ -51,16 +51,9 @@ class BusinessStoriesStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stories = ref.watch(activeBusinessStoriesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Stories', style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-        )),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 104,
-          child: stories.when(
+    return SizedBox(
+      height: 104,
+      child: stories.when(
             loading: () => const Center(
               child: SizedBox(width: 22, height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2)),
@@ -95,8 +88,6 @@ class BusinessStoriesStrip extends ConsumerWidget {
                     },
                   ),
           ),
-        ),
-      ],
     );
   }
 
