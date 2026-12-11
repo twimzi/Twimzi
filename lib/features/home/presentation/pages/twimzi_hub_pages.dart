@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -470,6 +472,9 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
       final row = await _client.from('user_preferences').select().eq('profile_id', id).isFilter('deleted_at', null).maybeSingle();
       if (!mounted) return;
       setState(() { _values = row ?? {}; _loading = false; });
+      if (_values['receive_push_notifications'] == true) {
+        unawaited(PushNotificationService.refreshRegistration());
+      }
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
   }
 
