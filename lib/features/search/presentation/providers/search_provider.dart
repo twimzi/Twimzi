@@ -86,6 +86,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
             hasMore: results.length == state.limit,
           );
         } catch (e) {
+          if (requestSequence != _requestSequence) return;
           state = state.copyWith(
             isLoading: false,
             errorMessage: e.toString(),
@@ -105,6 +106,8 @@ class SearchNotifier extends StateNotifier<SearchState> {
     final requestSequence = _requestSequence;
     final currentQuery = state.query;
     final currentEntityType = state.entityType;
+    final currentLimit = state.limit;
+    final currentOffset = state.offset;
     state = state.copyWith(
       isLoadingMore: true,
     );
@@ -113,8 +116,8 @@ class SearchNotifier extends StateNotifier<SearchState> {
       final results = await _searchUseCase(
         query: currentQuery,
         entityType: currentEntityType,
-        limit: state.limit,
-        offset: state.offset,
+        limit: currentLimit,
+        offset: currentOffset,
       );
       if (requestSequence != _requestSequence) return;
 
@@ -128,6 +131,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
         isLoadingMore: false,
       );
     } catch (e) {
+      if (requestSequence != _requestSequence) return;
       state = state.copyWith(
         isLoadingMore: false,
         errorMessage: e.toString(),
