@@ -199,7 +199,7 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   title: 'Manage services',
                   subtitle: 'Create, edit and manage service listings',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const HubServicesPage(),
+                    builder: (_) => HubServicesPage(businessId: widget.businessId, businessName: widget.businessName),
                   )),
                 ),
                 _ActionTile(
