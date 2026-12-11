@@ -55,7 +55,6 @@ class _FavoriteToggleButtonState extends ConsumerState<FavoriteToggleButton> {
 
   Future<void> _toggle() async {
     if (_saving) return;
-    if (ref.read(favoritesProvider.notifier) == null) return;
     setState(() => _saving = true);
     try {
       await ref.read(favoritesProvider.notifier).toggle(
