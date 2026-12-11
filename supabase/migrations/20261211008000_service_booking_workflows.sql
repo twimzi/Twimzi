@@ -65,7 +65,7 @@ BEGIN
     SELECT bh.* INTO v_hours
     FROM public.business_hours bh
     WHERE bh.branch_id = v_branch_id
-      AND bh.day_of_week = EXTRACT(DOW FROM p_booking_date)::smallint
+      AND bh.day_of_week = EXTRACT(ISODOW FROM p_booking_date)::smallint
       AND bh.is_active = true
       AND bh.deleted_at IS NULL
     LIMIT 1;
