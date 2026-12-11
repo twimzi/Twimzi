@@ -12,6 +12,7 @@ import 'business_media_gallery_page.dart';
 import 'business_hours_page.dart';
 import 'business_branches_page.dart';
 import 'business_support_page.dart';
+import 'business_growth_page.dart';
 import 'business_bookings_page.dart';
 import '../../../offers/presentation/pages/business_offers_page.dart';
 
@@ -251,6 +252,17 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.trending_up_rounded,
+                  title: 'Growth centre',
+                  subtitle: 'Improve your profile and share your business',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessGrowthPage(
+                      businessId: widget.businessId,
+                      businessName: widget.businessName,
+                    ),
                   )),
                 ),
                 _ActionTile(
