@@ -9,6 +9,8 @@ import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
+import 'twimzi_hub_pages.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
@@ -173,6 +175,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
               ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('My businesses'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
+              ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatPage())); }),
+              ListTile(leading: const Icon(Icons.article_outlined), title: const Text('Business news'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubNewsPage())); }),
+              ListTile(leading: const Icon(Icons.menu_book_outlined), title: const Text('Growth guides'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubBlogsPage())); }),
+              ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubSettingsPage())); }),
             ],
           ),
         ),
@@ -227,8 +233,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
-            onNotifications: () => _showMessage(
-              'Your notifications will appear here when notification support is connected.',
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HubNotificationsPage()),
             ),
             onProfile: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
