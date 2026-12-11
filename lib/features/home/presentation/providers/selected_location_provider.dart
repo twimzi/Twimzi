@@ -41,11 +41,8 @@ class SelectedLocationController extends StateNotifier<SelectedLocation?> {
         stateName == null ||
         latitude == null ||
         longitude == null) {
-      try {
-        await useCurrentLocation();
-      } catch (_) {
-        // Permission denial or unavailable GPS leaves manual selection available.
-      }
+      // Do not trigger a location permission prompt on app launch.
+      // The user can explicitly choose current or manual location from the UI.
       return;
     }
     state = SelectedLocation(
