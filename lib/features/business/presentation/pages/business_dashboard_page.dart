@@ -7,6 +7,7 @@ import '../../../home/presentation/pages/twimzi_hub_pages.dart';
 import '../../../product/presentation/pages/add_product_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
 import 'business_detail_page.dart';
+import 'business_settings_page.dart';
 
 class BusinessDashboardPage extends StatefulWidget {
   const BusinessDashboardPage({
@@ -214,6 +215,14 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'See how customers view your business',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessDetailPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.edit_business_outlined,
+                  title: 'Edit business profile',
+                  subtitle: 'Update business information and contact details',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
                   )),
                 ),
                 _ActionTile(
