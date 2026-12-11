@@ -226,7 +226,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             label: 'Discover',
           ),
           NavigationDestination(
-            icon: Icon(Icons.search_rounded),
+            icon: Icon(Icons.search_outlined),
             selectedIcon: Icon(Icons.search_rounded),
             label: 'Search',
           ),
@@ -263,6 +263,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
+            onSearch: () => setState(() {
+              _searchInitialQuery = '';
+              _currentIndex = 2;
+            }),
             onNotifications: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const HubNotificationsPage()),
             ),
@@ -639,12 +643,14 @@ class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.onMenu,
     required this.onCreate,
+    required this.onSearch,
     required this.onNotifications,
     required this.onProfile,
   });
 
   final VoidCallback onMenu;
   final VoidCallback onCreate;
+  final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final VoidCallback onProfile;
 
@@ -676,6 +682,11 @@ class _HomeHeader extends StatelessWidget {
                 const HomeLocationSelector(),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Search',
+            onPressed: onSearch,
+            icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
             tooltip: 'Create',
