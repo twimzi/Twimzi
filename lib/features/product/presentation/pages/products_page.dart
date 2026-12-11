@@ -1,37 +1,176 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class ProductsPage extends StatelessWidget {
+import '../../data/models/product_model.dart';
+import '../pages/product_details_page.dart';
+
+class ProductsPage extends StatefulWidget {
   const ProductsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Products'),
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: 20,
-        itemBuilder: (context, index) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              leading: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.shopping_bag),
-              ),
-              title: Text('Product ${index + 1}'),
-              subtitle: Text('₹ ${(index + 1) * 500}'),
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          );
-        },
-      ),
-    );
+  State<ProductsPage> createState() => _ProductsPageState();
+}
+
+class _ProductsPageState extends State<ProductsPage> {
+  final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+  late Future<List<ProductModel>> _future;
+  String _query = '';
+
+  Future<List<ProductModel>> _load() async {
+    final rows = await _client.rpc('get_public_products', params: {
+      'p_search': _query.isEmpty ? null : _query,
+      'p_limit': 100,
+      'p_offset': 0,
+    });
+    return (rows as List).cast<Map<String, dynamic>>()
+      .map(ProductModel.fromJson).toList(growable: false);
   }
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _search(String value) {
+    _query = value.trim();
+    setState(() => _future = _load());
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _future = _load());
+    await _future;
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Products'),
+      actions: [
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+      ],
+    ),
+    body: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: TextField(
+          controller: _searchController,
+          onSubmitted: _search,
+          onChanged: (value) {
+            if (value.trim().isEmpty) _search('');
+          },
+          decoration: InputDecoration(
+            hintText: 'Search products',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(
+              onPressed: () {
+                _searchController.clear();
+                _search('');
+              },
+              icon: const Icon(Icons.close_rounded),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+      ),
+      Expanded(
+        child: FutureBuilder<List<ProductModel>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) return _ProductState(
+              icon: Icons.cloud_off_outlined,
+              title: 'Products could not be loaded',
+              message: snapshot.error.toString(),
+              onRetry: _refresh,
+            );
+            final items = snapshot.data ?? [];
+            if (items.isEmpty) return _ProductState(
+              icon: Icons.inventory_2_outlined,
+              title: _query.isEmpty ? 'No public products yet' : 'No matching products',
+              message: _query.isEmpty
+                ? 'Products from approved businesses will appear here.'
+                : 'Try another product name or brand.',
+              onRetry: _refresh,
+            );
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final product = items[index];
+                  return Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 62, height: 62,
+                          child: product.thumbnailUrl?.isNotEmpty == true
+                            ? Image.network(product.thumbnailUrl!, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const ColoredBox(
+                                color: Color(0xFFEAF5F3),
+                                child: Icon(Icons.inventory_2_outlined)))
+                            : const ColoredBox(
+                                color: Color(0xFFEAF5F3),
+                                child: Icon(Icons.inventory_2_outlined)),
+                        ),
+                      ),
+                      title: Text(product.productName,
+                        maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text([
+                        if ((product.brand ?? '').isNotEmpty) product.brand!,
+                        '₹${product.sellingPrice.toStringAsFixed(0)}',
+                      ].join(' • '), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => ProductDetailsPage(productId: product.id),
+                      )),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    ]),
+  );
+}
+
+class _ProductState extends StatelessWidget {
+  const _ProductState({required this.icon, required this.title, required this.message, this.onRetry});
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 14),
+        Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        Text(message, textAlign: TextAlign.center),
+        if (onRetry != null) TextButton.icon(
+          onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
+      ]),
+    ),
+  );
 }
