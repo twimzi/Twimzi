@@ -7,7 +7,9 @@ import '../../../business/presentation/providers/business_provider.dart';
 import '../../../community/presentation/pages/community_page.dart';
 
 class CreateBusinessPostPage extends ConsumerStatefulWidget {
-  const CreateBusinessPostPage({super.key});
+  const CreateBusinessPostPage({super.key, this.businessId});
+
+  final String? businessId;
 
   @override
   ConsumerState<CreateBusinessPostPage> createState() => _CreateBusinessPostPageState();
@@ -18,6 +20,12 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
   final _descriptionController = TextEditingController();
   String? _businessId;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _businessId = widget.businessId;
+  }
 
   @override
   void dispose() {
