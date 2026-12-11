@@ -108,7 +108,8 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
-              _BusinessReviewsSection(businessId: item.id),
+              if (Supabase.instance.client.auth.currentUser?.id != item.ownerProfileId)
+                _BusinessReviewsSection(businessId: item.id),
               const SizedBox(height: 18),
               _BusinessHoursSection(businessId: item.id),
               const SizedBox(height: 18),
