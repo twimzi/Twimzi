@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/models/create_business_request.dart';
 import '../models/business_model.dart';
+import '../../../media/data/services/supabase_media_service.dart';
 
 class BusinessRepository {
   BusinessRepository({SupabaseClient? client})
@@ -128,6 +129,8 @@ class BusinessRepository {
         .single();
 
     final businessId = response['id'] as String;
+    final mediaService = SupabaseMediaService(client: _client);
+    final uploadedMediaIds = <String>[];
     try {
       await _client.from('business_branches').insert({
         'business_id': businessId,
@@ -149,26 +152,77 @@ class BusinessRepository {
       });
 
       final categoryName = request.category.trim();
-      if (categoryName.isNotEmpty) {
-        final category = await _client
-            .from('categories')
-            .select('id')
-            .ilike('category_name', categoryName)
-            .eq('is_active', true)
-            .isFilter('deleted_at', null)
-            .maybeSingle();
-        if (category != null) {
-          await _client.from('business_categories').insert({
-            'business_id': businessId,
-            'category_id': category['id'],
-            'is_primary': true,
-            'created_by': user.id,
-            'updated_by': user.id,
-          });
+      final category = await _client
+          .from('categories')
+          .select('id')
+          .ilike('category_name', categoryName)
+          .eq('is_active', true)
+          .isFilter('deleted_at', null)
+          .maybeSingle();
+      if (category == null) {
+        throw PostgrestException(message: 'The selected business category is no longer available. Please choose another category.');
+      }
+      await _client.from('business_categories').insert({
+        'business_id': businessId,
+        'category_id': category['id'],
+        'is_primary': true,
+        'created_by': user.id,
+        'updated_by': user.id,
+      });
+
+      if (request.logo != null) {
+        final upload = await mediaService.upload(
+          file: request.logo!,
+          folder: 'businesses/$businessId/logo',
+          uploadedBy: user.id,
+        );
+        uploadedMediaIds.add(upload.mediaId);
+        await _client.from('businesses').update({
+          'logo_media_id': upload.mediaId,
+        }).eq('id', businessId).eq('owner_profile_id', user.id);
+      }
+
+      if (request.coverImage != null) {
+        final upload = await mediaService.upload(
+          file: request.coverImage!,
+          folder: 'businesses/$businessId/cover',
+          uploadedBy: user.id,
+        );
+        uploadedMediaIds.add(upload.mediaId);
+        await _client.from('businesses').update({
+          'cover_media_id': upload.mediaId,
+        }).eq('id', businessId).eq('owner_profile_id', user.id);
+      }
+
+      for (var index = 0; index < request.galleryImages.length; index++) {
+        final upload = await mediaService.upload(
+          file: request.galleryImages[index],
+          folder: 'businesses/$businessId/gallery',
+          uploadedBy: user.id,
+        );
+        uploadedMediaIds.add(upload.mediaId);
+        await _client.from('business_media').insert({
+          'business_id': businessId,
+          'media_id': upload.mediaId,
+          'display_order': index,
+        });
+      }
+    } catch (error) {
+      try {
+        await _client.from('business_media').delete().eq('business_id', businessId);
+        await _client.from('business_categories').delete().eq('business_id', businessId);
+        await _client.from('business_branches').delete().eq('business_id', businessId);
+        await _client.from('businesses').delete().eq('id', businessId).eq('owner_profile_id', user.id);
+      } catch (_) {
+        // Keep the original creation error; cleanup is best-effort.
+      }
+      for (final mediaId in uploadedMediaIds) {
+        try {
+          await mediaService.delete(mediaId: mediaId);
+        } catch (_) {
+          // Orphan cleanup can be retried by the media maintenance workflow.
         }
       }
-    } catch (_) {
-      await _client.from('businesses').delete().eq('id', businessId);
       rethrow;
     }
 
