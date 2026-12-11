@@ -55,7 +55,7 @@ AS $function$
     'business_type', b.business_type,
     'email', CASE WHEN COALESCE(up.show_email, false) THEN b.email ELSE NULL END,
     'phone', CASE WHEN COALESCE(up.show_phone_number, false) THEN b.phone ELSE NULL END,
-    'whatsapp_number', b.whatsapp_number,
+    'whatsapp_number', CASE WHEN COALESCE(up.show_phone_number, false) THEN b.whatsapp_number ELSE NULL END,
     'website', b.website,
     'logo_media_id', b.logo_media_id,
     'cover_media_id', b.cover_media_id,
