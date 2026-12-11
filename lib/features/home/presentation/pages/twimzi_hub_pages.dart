@@ -473,7 +473,7 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
       if (!mounted) return;
       setState(() { _values = row ?? {}; _loading = false; });
       if (_values['receive_push_notifications'] == true) {
-        unawaited(PushNotificationService.refreshRegistration());
+        unawaited(PushNotificationService.refreshRegistration(requestPermission: true));
       }
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
   }
