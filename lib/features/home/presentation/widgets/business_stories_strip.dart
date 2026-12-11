@@ -178,13 +178,11 @@ class _StoryViewerState extends State<_StoryViewer> {
   final _client = Supabase.instance.client;
   late final PageController _controller = PageController(initialPage: widget.initialIndex);
   final Set<String> _likedStoryIds = <String>{};
-  int _currentIndex = 0;
   bool _reactionBusy = false;
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
     _loadLikeState(_currentIndex);
   }
 
@@ -384,7 +382,6 @@ class _StoryViewerState extends State<_StoryViewer> {
           controller: _controller,
           itemCount: widget.stories.length,
           onPageChanged: (index) {
-            setState(() => _currentIndex = index);
             _loadLikeState(index);
           },
           itemBuilder: (context, index) {
