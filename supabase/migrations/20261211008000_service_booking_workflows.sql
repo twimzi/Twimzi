@@ -48,6 +48,9 @@ BEGIN
   END IF;
 
   v_end_time := p_start_time + make_interval(mins => GREATEST(COALESCE(v_service.duration_minutes, 60), 15));
+  IF v_end_time <= p_start_time THEN
+    RAISE EXCEPTION 'This service duration cannot cross midnight. Choose an earlier time.';
+  END IF;
 
   SELECT br.id INTO v_branch_id
   FROM public.business_branches br
@@ -84,6 +87,10 @@ BEGIN
       END IF;
     END IF;
   END IF;
+
+  -- Serialize booking attempts for the same service and date to prevent
+  -- two concurrent customers from claiming the same time slot.
+  PERFORM pg_advisory_xact_lock(hashtext(p_service_id::text), hashtext(p_booking_date::text));
 
   IF EXISTS (
     SELECT 1 FROM public.bookings bk
