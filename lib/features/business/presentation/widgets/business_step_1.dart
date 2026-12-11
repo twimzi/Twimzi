@@ -223,10 +223,6 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
 
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: decoration(
-              'Category',
-              Icons.apps,
-            ),
             isExpanded: true,
             items: _categories
                 .map((category) => DropdownMenuItem(
