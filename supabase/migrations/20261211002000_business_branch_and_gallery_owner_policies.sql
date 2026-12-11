@@ -59,6 +59,12 @@ CREATE POLICY business_media_insert_owner
     SELECT 1 FROM public.businesses b
     WHERE b.id = business_media.business_id
       AND b.owner_profile_id = (SELECT auth.uid())
+  )
+  AND EXISTS (
+    SELECT 1 FROM public.media m
+    WHERE m.id = business_media.media_id
+      AND m.uploaded_by = (SELECT auth.uid())
+      AND m.is_public = true
   ));
 
 DROP POLICY IF EXISTS business_media_delete_owner ON public.business_media;
