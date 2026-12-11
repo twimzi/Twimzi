@@ -161,11 +161,11 @@ class PushNotificationService {
       message.messageId.hashCode,
       title,
       body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
-          _channel.id,
-          _channel.name,
-          channelDescription: _channel.description,
+          'twimzi_updates',
+          'Twimzi updates',
+          channelDescription: 'Messages, booking updates and business activity.',
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
