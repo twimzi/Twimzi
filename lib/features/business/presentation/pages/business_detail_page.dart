@@ -108,6 +108,8 @@ class BusinessDetailPage extends ConsumerWidget {
                 ? 'No business description has been added yet.' : item.description!,
                 style: Theme.of(context).textTheme.bodyLarge),
               const SizedBox(height: 24),
+              _BusinessHoursSection(businessId: item.id),
+              const SizedBox(height: 18),
               _BusinessGallerySection(businessId: item.id),
               const SizedBox(height: 18),
               _BusinessProductsSection(businessId: item.id),
@@ -281,6 +283,64 @@ class _FollowBusinessButtonState extends State<_FollowBusinessButton> {
       const SizedBox(width: 12),
       Text('$_followers followers', style: Theme.of(context).textTheme.bodySmall),
     ],
+  );
+}
+
+class _BusinessHoursSection extends StatelessWidget {
+  const _BusinessHoursSection({required this.businessId});
+  final String businessId;
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final response = await Supabase.instance.client.rpc(
+      'get_public_business_hours',
+      params: {'p_business_id': businessId},
+    );
+    if (response is! List) return const [];
+    return response.cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _load(),
+    builder: (context, snapshot) {
+      final rows = snapshot.data;
+      if (snapshot.hasError || rows == null || rows.isEmpty) return const SizedBox.shrink();
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      final today = DateTime.now().weekday % 7;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Opening hours', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: rows.map((row) {
+                final day = (row['day_of_week'] as num).toInt();
+                final closed = row['is_closed'] == true;
+                final allDay = row['is_24_hours'] == true;
+                final opening = row['opening_time']?.toString().substring(0, 5);
+                final closing = row['closing_time']?.toString().substring(0, 5);
+                final value = closed
+                    ? 'Closed'
+                    : allDay
+                        ? 'Open 24 hours'
+                        : (opening ?? '--:--') + ' – ' + (closing ?? '--:--');
+                return ListTile(
+                  dense: true,
+                  title: Text(days[day], style: TextStyle(
+                    fontWeight: day == today ? FontWeight.w800 : FontWeight.w400,
+                  )),
+                  trailing: Text(value, style: TextStyle(
+                    color: closed ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurface,
+                    fontWeight: day == today ? FontWeight.w700 : FontWeight.w400,
+                  )),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 
