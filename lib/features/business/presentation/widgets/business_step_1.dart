@@ -34,17 +34,23 @@ class _BusinessStep1State extends ConsumerState<BusinessStep1> {
     'Other',
   ];
 
+  // Keep this list aligned with the active public.categories records.
   final List<String> categories = const [
-    'Electronics',
-    'Fashion',
     'Agriculture',
-    'Food',
     'Automobile',
-    'Home Services',
-    'Medical',
-    'Education',
     'Beauty',
     'Construction',
+    'Education',
+    'Electronics',
+    'Fashion',
+    'Food & Restaurant',
+    'Healthcare',
+    'Home Services',
+    'Industrial',
+    'Professional Services',
+    'Retail',
+    'Wholesale',
+    'Manufacturing',
     'Other',
   ];
 
