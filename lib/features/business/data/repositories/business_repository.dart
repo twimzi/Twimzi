@@ -210,9 +210,11 @@ class BusinessRepository {
     } catch (error) {
       try {
         await _client.from('business_media').delete().eq('business_id', businessId);
-        await _client.from('business_categories').delete().eq('business_id', businessId);
         await _client.from('business_branches').delete().eq('business_id', businessId);
-        await _client.from('businesses').delete().eq('id', businessId).eq('owner_profile_id', user.id);
+        await _client.from('businesses').update({
+          'is_active': false,
+          'deleted_at': DateTime.now().toIso8601String(),
+        }).eq('id', businessId).eq('owner_profile_id', user.id);
       } catch (_) {
         // Keep the original creation error; cleanup is best-effort.
       }
