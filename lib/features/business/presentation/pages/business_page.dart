@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import 'business_dashboard_page.dart';
 import '../providers/business_provider.dart';
 
 class BusinessPage extends ConsumerWidget {
@@ -108,7 +109,16 @@ class BusinessPage extends ConsumerWidget {
                       business.businessType,
                       if ((business.handle ?? '').isNotEmpty) '@${business.handle}',
                     ].join(' • ')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: IconButton(
+                      tooltip: 'Manage business',
+                      icon: const Icon(Icons.dashboard_customize_outlined),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessDashboardPage(
+                          businessId: business.id,
+                          businessName: business.businessName,
+                        ),
+                      )),
+                    ),
                     onTap: () => context.push('/business/${business.id}'),
                   ),
                 );
