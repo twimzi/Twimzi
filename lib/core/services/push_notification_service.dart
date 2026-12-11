@@ -75,7 +75,15 @@ class PushNotificationService {
           .isFilter('deleted_at', null)
           .maybeSingle();
       if (preferences?['receive_push_notifications'] == false) {
-        await _deactivateLastToken();
+        final token = await FirebaseMessaging.instance.getToken();
+        if (token != null && token.isNotEmpty) {
+          await _client.from('device_tokens').update({
+            'is_active': false,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }).eq('profile_id', userId).eq('token', token);
+        }
+        _lastToken = null;
+        _registeredProfileId = null;
         return;
       }
 
