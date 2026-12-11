@@ -50,6 +50,109 @@ class _ServiceListPageState extends State<ServiceListPage> {
     await _future;
   }
 
+  Future<void> _requestBooking(ServiceModel service) async {
+    if (_client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to request a service booking.')),
+      );
+      return;
+    }
+    final notes = TextEditingController();
+    var date = DateTime.now().add(const Duration(days: 1));
+    var time = const TimeOfDay(hour: 10, minute: 0);
+    var saving = false;
+    final submitted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Request service booking', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(service.serviceName, style: Theme.of(context).textTheme.bodyMedium),
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: const Text('Booking date'),
+                  subtitle: Text('${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}'),
+                  onTap: saving ? null : () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: date,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 180)),
+                    );
+                    if (picked != null) setSheetState(() => date = picked);
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.access_time_rounded),
+                  title: const Text('Start time'),
+                  subtitle: Text(time.format(context)),
+                  onTap: saving ? null : () async {
+                    final picked = await showTimePicker(context: context, initialTime: time);
+                    if (picked != null) setSheetState(() => time = picked);
+                  },
+                ),
+                TextField(
+                  controller: notes,
+                  maxLength: 500,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes for the business (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: saving ? null : () async {
+                    setSheetState(() => saving = true);
+                    try {
+                      await _client.rpc('create_service_booking', params: {
+                        'p_service_id': service.id,
+                        'p_booking_date': date.toIso8601String().split('T').first,
+                        'p_start_time': time.hour.toString().padLeft(2, '0') + ':' +
+                            time.minute.toString().padLeft(2, '0') + ':00',
+                        'p_notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
+                      });
+                      if (sheetContext.mounted) Navigator.pop(sheetContext, true);
+                    } catch (error) {
+                      if (sheetContext.mounted) {
+                        ScaffoldMessenger.of(sheetContext).showSnackBar(
+                          SnackBar(content: Text('Booking request failed: $error')),
+                        );
+                        setSheetState(() => saving = false);
+                      }
+                    }
+                  },
+                  icon: saving
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.event_available_outlined),
+                  label: Text(saving ? 'Sending request...' : 'Request booking'),
+                )),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    notes.dispose();
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking request sent. Check My Bookings for updates.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -155,6 +258,18 @@ class _ServiceListPageState extends State<ServiceListPage> {
                                 Text('Starting price: ₹${service.startingPrice.toStringAsFixed(0)}'),
                                 if (service.durationMinutes != null)
                                   Text('Duration: ${service.durationMinutes} minutes'),
+                                const SizedBox(height: 18),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      _requestBooking(service);
+                                    },
+                                    icon: const Icon(Icons.event_available_outlined),
+                                    label: const Text('Request booking'),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
