@@ -15,6 +15,7 @@ import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../service/presentation/pages/service_list_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../pages/nearby_businesses_page.dart';
@@ -56,6 +57,24 @@ final _homeOffersProvider =
       .order('end_at')
       .limit(8);
   return (response as List).cast<Map<String, dynamic>>();
+});
+
+
+final _homeProductsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client.rpc('get_public_products', params: {
+    'p_search': null,
+    'p_limit': 12,
+    'p_offset': 0,
+  });
+  return (rows as List).cast<Map<String, dynamic>>();
+});
+
+final _homeCommunityPreviewProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client.rpc('get_public_business_community_feed', params: {
+    'p_limit': 8,
+    'p_offset': 0,
+  });
+  return (rows as List).cast<Map<String, dynamic>>();
 });
 
 class HomePage extends ConsumerStatefulWidget {
@@ -226,6 +245,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final nearbyBusinesses = ref.watch(nearbyBusinessesProvider);
     final categories = ref.watch(_homeCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
+    final products = ref.watch(_homeProductsProvider);
+    final communityPreview = ref.watch(_homeCommunityPreviewProvider);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -383,6 +404,42 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           const SizedBox(height: 24),
           _SectionHeading(
+            title: 'Trending Products',
+            action: 'Explore',
+            onAction: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const ProductsPage(),
+            )),
+          ),
+          const SizedBox(height: 12),
+          products.when(
+            loading: () => const _LoadingStrip(height: 180),
+            error: (error, stack) => _InlineState(
+              message: 'Products could not be loaded.',
+              onRetry: () => ref.invalidate(_homeProductsProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'No products to show yet',
+                    subtitle: 'Products published by businesses will appear here.',
+                  )
+                : SizedBox(
+                    height: 190,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => _HomeProductPreviewCard(
+                        product: items[index],
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => ProductDetailsPage(productId: items[index]['id'].toString()),
+                        )),
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
             title: 'Recommended for you',
             action: 'See all',
             onAction: () => setState(() => _currentIndex = 1),
@@ -402,6 +459,32 @@ class _HomePageState extends ConsumerState<HomePage> {
                 )).toList(),
               );
             },
+          ),
+          const SizedBox(height: 24),
+          _SectionHeading(
+            title: 'Latest Community Posts',
+            action: 'Open feed',
+            onAction: () => setState(() => _currentIndex = 3),
+          ),
+          const SizedBox(height: 10),
+          communityPreview.when(
+            loading: () => const _LoadingStrip(height: 110),
+            error: (error, stack) => _InlineState(
+              message: 'Community posts could not be loaded.',
+              onRetry: () => ref.invalidate(_homeCommunityPreviewProvider),
+            ),
+            data: (items) => items.isEmpty
+                ? const _EmptyStrip(
+                    icon: Icons.forum_outlined,
+                    title: 'No community posts yet',
+                    subtitle: 'Business updates will appear here when published.',
+                  )
+                : Column(
+                    children: items.take(5).map((post) => _HomePostPreviewCard(
+                      post: post,
+                      onTap: () => setState(() => _currentIndex = 3),
+                    )).toList(),
+                  ),
           ),
           const SizedBox(height: 24),
           _SectionHeading(
@@ -472,6 +555,78 @@ IconData _categoryIcon(String? value) {
     case 'wholesale': return Icons.inventory_2_rounded;
     default: return Icons.storefront_rounded;
   }
+}
+
+
+class _HomeProductPreviewCard extends StatelessWidget {
+  const _HomeProductPreviewCard({required this.product, required this.onTap});
+  final Map<String, dynamic> product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = product['thumbnail_url']?.toString() ?? '';
+    final price = (product['selling_price'] as num?)?.toDouble();
+    return SizedBox(
+      width: 158,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: SizedBox(
+                width: double.infinity,
+                child: image.isEmpty
+                  ? const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined, size: 38))
+                  : Image.network(image, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEAF5F3), child: Icon(Icons.inventory_2_outlined, size: 38))),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(product['product_name']?.toString() ?? 'Product',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text(price == null ? 'Contact for price' : '₹${price.toStringAsFixed(0)}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+                Text(product['business_name']?.toString() ?? 'Local business',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePostPreviewCard extends StatelessWidget {
+  const _HomePostPreviewCard({required this.post, required this.onTap});
+  final Map<String, dynamic> post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      onTap: onTap,
+      leading: const CircleAvatar(
+        backgroundColor: Color(0xFFE1F3F0),
+        child: Icon(Icons.storefront_outlined, color: TwimziColors.primary),
+      ),
+      title: Text(post['title']?.toString() ?? 'Business update',
+        maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(
+        '${post['business_name'] ?? 'Business'} • ${post['short_description'] ?? post['description'] ?? ''}',
+        maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: const Icon(Icons.chevron_right_rounded),
+    ),
+  );
 }
 
 class _HomeHeader extends StatelessWidget {
