@@ -29,7 +29,7 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
     if (trimmedQuery.length < 2) return const [];
 
     final response = await _supabase.rpc(
-      'search_all',
+      'get_public_search_results',
       params: {
         'p_search_text': trimmedQuery,
         'p_entity_type': entityType ?? 'all',
