@@ -8,6 +8,7 @@ import '../../../product/presentation/pages/add_product_page.dart';
 import '../../../product/presentation/pages/product_list_page.dart';
 import 'business_detail_page.dart';
 import 'business_settings_page.dart';
+import 'business_media_gallery_page.dart';
 
 class BusinessDashboardPage extends StatefulWidget {
   const BusinessDashboardPage({
@@ -223,6 +224,14 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.photo_library_outlined,
+                  title: 'Branding & gallery',
+                  subtitle: 'Manage your logo, cover image and business photos',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessMediaGalleryPage(businessId: widget.businessId),
                   )),
                 ),
                 _ActionTile(
