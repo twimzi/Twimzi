@@ -70,8 +70,8 @@ Future<ProductModel> getProduct(String id) async {
     return ProductModel.fromJson(response);
   } catch (_) {
     final rows = await _client.rpc('get_public_products', params: {
-      'p_search': null,
-      'p_limit': 100,
+      'p_search': id,
+      'p_limit': 1,
       'p_offset': 0,
     });
     final matches = (rows as List)
