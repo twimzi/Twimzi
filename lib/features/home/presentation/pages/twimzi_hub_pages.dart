@@ -37,10 +37,23 @@ final _hubNotificationsProvider = FutureProvider<List<Map<String, dynamic>>>((re
 });
 
 class HubServicesPage extends ConsumerWidget {
-  const HubServicesPage({super.key});
+  const HubServicesPage({
+    super.key,
+    this.businessId,
+    this.businessName,
+  });
+
+  final String? businessId;
+  final String? businessName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (businessId != null) {
+      return _BusinessServicesPage(
+        businessId: businessId!,
+        businessName: businessName ?? 'Business',
+      );
+    }
     final businesses = ref.watch(myBusinessesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Services')),
