@@ -17,6 +17,7 @@ import '../../../discover/presentation/pages/discover_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../service/presentation/pages/service_list_page.dart';
+import '../../../service/presentation/pages/my_bookings_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../pages/nearby_businesses_page.dart';
 import '../../../posts/presentation/pages/create_business_post_page.dart';
@@ -202,6 +203,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('My businesses'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BusinessPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
               ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatPage())); }),
+              ListTile(leading: const Icon(Icons.event_note_outlined), title: const Text('My bookings'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyBookingsPage())); }),
               ListTile(leading: const Icon(Icons.article_outlined), title: const Text('Business news'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubNewsPage())); }),
               ListTile(leading: const Icon(Icons.menu_book_outlined), title: const Text('Growth guides'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubBlogsPage())); }),
               ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HubSettingsPage())); }),
