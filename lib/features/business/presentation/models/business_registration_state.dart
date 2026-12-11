@@ -17,6 +17,8 @@ class BusinessRegistrationState {
   final String state;
   final String country;
   final String postalCode;
+  final double? latitude;
+  final double? longitude;
 
   /// Contact
   final String phone;
@@ -50,6 +52,8 @@ class BusinessRegistrationState {
     this.state = '',
     this.country = '',
     this.postalCode = '',
+    this.latitude,
+    this.longitude,
     this.phone = '',
     this.whatsapp = '',
     this.email = '',
@@ -73,7 +77,9 @@ class BusinessRegistrationState {
       address.trim().isNotEmpty &&
           city.trim().isNotEmpty &&
           state.trim().isNotEmpty &&
-          country.trim().isNotEmpty;
+          country.trim().isNotEmpty &&
+          latitude != null &&
+          longitude != null;
 
   bool get isStep3Valid => phone.trim().isNotEmpty;
 
@@ -94,6 +100,9 @@ class BusinessRegistrationState {
     String? state,
     String? country,
     String? postalCode,
+    double? latitude,
+    double? longitude,
+    bool clearCoordinates = false,
     String? phone,
     String? whatsapp,
     String? email,
@@ -119,6 +128,8 @@ class BusinessRegistrationState {
       state: state ?? this.state,
       country: country ?? this.country,
       postalCode: postalCode ?? this.postalCode,
+      latitude: clearCoordinates ? null : (latitude ?? this.latitude),
+      longitude: clearCoordinates ? null : (longitude ?? this.longitude),
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
       email: email ?? this.email,
