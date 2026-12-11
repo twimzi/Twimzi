@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/auth_state.dart';
+import '../../../../core/services/push_notification_service.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository();
@@ -180,6 +181,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> signOut() async {
     try {
+      await PushNotificationService.deactivateCurrentToken();
       await _repository.signOut();
 
       state = AuthState.unauthenticated();
