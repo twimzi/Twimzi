@@ -77,11 +77,15 @@ class _BusinessSupportPageState extends State<BusinessSupportPage> {
         },
       });
       if (result == null) throw Exception('The support request was not created.');
+      final ticket = await _client.from('support_tickets')
+          .select('ticket_number')
+          .eq('id', result.toString())
+          .maybeSingle();
       _subject.clear();
       _description.clear();
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Support request submitted. Reference: $result')),
+        SnackBar(content: Text('Support request submitted. Reference: ${ticket?['ticket_number'] ?? result}')),
       );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
