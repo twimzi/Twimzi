@@ -143,7 +143,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> resendVerificationEmail() async {
     try {
-      await _repository.resendVerificationEmail();
+      await _repository.resendVerificationEmail(email: state.email ?? '');
     } catch (e) {
       state = AuthState.error(e.toString());
       rethrow;
