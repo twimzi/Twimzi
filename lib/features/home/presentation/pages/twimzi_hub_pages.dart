@@ -466,7 +466,7 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
     final id = _client.auth.currentUser?.id;
     if (id == null) { setState(() { _loading = false; _error = 'Please sign in to manage settings.'; }); return; }
     try {
-      final row = await _client.from('user_preferences').select().eq('profile_id', id).maybeSingle();
+      final row = await _client.from('user_preferences').select().eq('profile_id', id).isFilter('deleted_at', null).maybeSingle();
       if (!mounted) return;
       setState(() { _values = row ?? {}; _loading = false; });
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
@@ -478,7 +478,14 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
     final previous = _values[key] as bool?;
     setState(() { _values[key] = value; _saving = true; _error = null; });
     try {
-      await _client.from('user_preferences').upsert({'profile_id': id, key: value, 'updated_at': DateTime.now().toIso8601String()}, onConflict: 'profile_id');
+      await _client.from('user_preferences').upsert({
+        'profile_id': id,
+        key: value,
+        'is_active': true,
+        'deleted_at': null,
+        'updated_by': id,
+        'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'profile_id');
     } catch (e) {
       if (mounted) setState(() { if (previous == null) { _values.remove(key); } else { _values[key] = previous; } _error = 'Could not save this setting. Check your account permissions.'; });
     } finally { if (mounted) setState(() => _saving = false); }
