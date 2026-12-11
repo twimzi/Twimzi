@@ -91,7 +91,7 @@ class ServiceModel {
       'short_description': shortDescription,
       'description': description,
       'duration_minutes': durationMinutes,
-      'starting_price': startingPrice,
+      'price': startingPrice,
       'currency_id': currencyId,
       'thumbnail_media_id': thumbnailMediaId,
       'is_featured': isFeatured,
