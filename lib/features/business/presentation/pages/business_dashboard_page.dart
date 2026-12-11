@@ -11,6 +11,7 @@ import 'business_settings_page.dart';
 import 'business_media_gallery_page.dart';
 import 'business_hours_page.dart';
 import 'business_branches_page.dart';
+import 'business_support_page.dart';
 import 'business_bookings_page.dart';
 import '../../../offers/presentation/pages/business_offers_page.dart';
 
@@ -250,6 +251,17 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Update business information and contact details',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.support_agent_outlined,
+                  title: 'Business support',
+                  subtitle: 'Submit requests and track support tickets',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessSupportPage(
+                      businessId: widget.businessId,
+                      businessName: widget.businessName,
+                    ),
                   )),
                 ),
                 _ActionTile(
