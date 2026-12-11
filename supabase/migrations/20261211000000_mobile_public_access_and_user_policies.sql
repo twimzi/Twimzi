@@ -129,20 +129,7 @@ AS $function$
   OFFSET GREATEST(COALESCE(p_offset, 0), 0);
 $function$;
 
-CREATE OR REPLACE FUNCTION public.is_business_handle_available(requested_handle text)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $function$
-  SELECT NULLIF(trim(requested_handle), '') IS NOT NULL
-    AND NOT EXISTS (
-      SELECT 1 FROM public.businesses b
-      WHERE lower(b.public_handle) = lower(trim(requested_handle))
-        AND b.deleted_at IS NULL
-    );
-$function$;
+
 
 REVOKE ALL ON FUNCTION public.get_public_business_profile(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_business_profile_by_handle(text) FROM PUBLIC;
