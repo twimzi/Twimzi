@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/models/service.dart';
+import '../../../favorites/domain/entities/favorite.dart';
+import '../../../favorites/presentation/widgets/favorite_toggle_button.dart';
 
 class ServiceListPage extends StatefulWidget {
   const ServiceListPage({super.key});
@@ -127,7 +129,13 @@ class _ServiceListPageState extends State<ServiceListPage> {
                         if (service.durationMinutes != null && service.durationMinutes! > 0)
                           '${service.durationMinutes} min',
                       ].join(' • '), maxLines: 2, overflow: TextOverflow.ellipsis),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FavoriteToggleButton(entityId: service.id, type: FavoriteType.service, iconOnly: true),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
                       onTap: () => showModalBottomSheet<void>(
                         context: context,
                         showDragHandle: true,
