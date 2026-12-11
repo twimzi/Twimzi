@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,6 +21,8 @@ class PushNotificationService {
   );
 
   static bool _initialized = false;
+  static RemoteMessage? _initialMessage;
+  static void Function(RemoteMessage message)? _notificationOpenHandler;
   static String? _lastToken;
   static String? _registeredProfileId;
   static StreamSubscription<String>? _tokenSubscription;
@@ -38,10 +41,9 @@ class PushNotificationService {
 
     FirebaseMessaging.onMessage.listen(_showForegroundNotification);
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      // Notification taps return the user to the app; the in-app notification
-      // centre remains the canonical place for the full notification history.
-      debugPrint('Twimzi notification opened: ${message.messageId ?? 'no-id'}');
+      _notificationOpenHandler?.call(message);
     });
+    _initialMessage = await FirebaseMessaging.instance.getInitialMessage();
 
     _tokenSubscription = FirebaseMessaging.instance.onTokenRefresh.listen(
       (token) => _registerToken(token),
@@ -58,6 +60,15 @@ class PushNotificationService {
 
     _initialized = true;
     unawaited(refreshRegistration());
+  }
+
+  static void setNotificationOpenHandler(void Function(RemoteMessage message) handler) {
+    _notificationOpenHandler = handler;
+    final pending = _initialMessage;
+    if (pending != null) {
+      _initialMessage = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => handler(pending));
+    }
   }
 
   static Future<void> refreshRegistration({bool requestPermission = false}) async {
