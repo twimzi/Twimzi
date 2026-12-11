@@ -28,7 +28,7 @@ final _hubNotificationsProvider = FutureProvider<List<Map<String, dynamic>>>((re
   final userId = Supabase.instance.client.auth.currentUser?.id;
   if (userId == null) return [];
   final rows = await Supabase.instance.client.from('notifications')
-      .select('id,title,message,notification_type,is_read,created_at,action_type,action_value')
+      .select('id,title,message,notification_type,is_read,read_at,created_at,action_type,action_value')
       .eq('recipient_profile_id', userId)
       .isFilter('deleted_at', null)
       .order('created_at', ascending: false)
@@ -411,14 +411,14 @@ class HubNotificationsPage extends ConsumerWidget {
             separatorBuilder: (_, __) => const SizedBox(height: 6),
             itemBuilder: (context, index) {
               final item = items[index];
-              return Card(color: item['is_read'] == true ? null : Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .35),
+              return Card(color: item['read_at'] != null ? null : Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .35),
                 child: ListTile(
-                  leading: Icon(item['is_read'] == true ? Icons.notifications_none : Icons.notifications_active_outlined),
+                  leading: Icon(item['read_at'] != null ? Icons.notifications_none : Icons.notifications_active_outlined),
                   title: Text(item['title']?.toString() ?? 'Notification'),
                   subtitle: Text('${item['message'] ?? ''}\n${_hubDate(item['created_at'])}'),
                   isThreeLine: true,
                   onTap: () async {
-                    if (item['is_read'] != true) {
+                    if (item['read_at'] == null) {
                       await Supabase.instance.client.rpc('mark_notification_read', params: {'p_notification_id': item['id']});
                       ref.invalidate(_hubNotificationsProvider);
                     }
