@@ -101,7 +101,7 @@ class FavoritesNotifier
     try {
       final List<Favorite> favorites =
       await getFavoritesByTypeUseCase(
-        favoriteType: type,
+        type: _parseType(type),
       );
 
       state = state.copyWith(
