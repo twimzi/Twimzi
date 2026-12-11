@@ -14,6 +14,11 @@ class ProductsPage extends StatefulWidget {
 class _ProductsPageState extends State<ProductsPage> {
   final _client = Supabase.instance.client;
   final _searchController = TextEditingController();
+  final _minimumPriceController = TextEditingController();
+  final _maximumPriceController = TextEditingController();
+  double? _minimumPrice;
+  double? _maximumPrice;
+  String _sort = 'recommended';
   late Future<List<ProductModel>> _future;
   String _query = '';
 
@@ -36,6 +41,8 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _minimumPriceController.dispose();
+    _maximumPriceController.dispose();
     super.dispose();
   }
 
@@ -80,6 +87,62 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
         ),
       ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Column(children: [
+          Row(children: [
+            Expanded(child: TextField(
+              controller: _minimumPriceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (value) => setState(() => _minimumPrice = double.tryParse(value.trim())),
+              decoration: const InputDecoration(
+                labelText: 'Min ₹',
+                isDense: true,
+                prefixIcon: Icon(Icons.currency_rupee, size: 18),
+                border: OutlineInputBorder(),
+              ),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(
+              controller: _maximumPriceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (value) => setState(() => _maximumPrice = double.tryParse(value.trim())),
+              decoration: const InputDecoration(
+                labelText: 'Max ₹',
+                isDense: true,
+                prefixIcon: Icon(Icons.currency_rupee, size: 18),
+                border: OutlineInputBorder(),
+              ),
+            )),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.sort_rounded, size: 18),
+            const SizedBox(width: 8),
+            const Text('Sort by'),
+            const SizedBox(width: 12),
+            Expanded(child: DropdownButtonFormField<String>(
+              initialValue: _sort,
+              isDense: true,
+              decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+              items: const [
+                DropdownMenuItem(value: 'recommended', child: Text('Recommended')),
+                DropdownMenuItem(value: 'price_low', child: Text('Price: low to high')),
+                DropdownMenuItem(value: 'price_high', child: Text('Price: high to low')),
+              ],
+              onChanged: (value) => setState(() => _sort = value ?? 'recommended'),
+            )),
+            TextButton(
+              onPressed: () {
+                _minimumPriceController.clear();
+                _maximumPriceController.clear();
+                setState(() { _minimumPrice = null; _maximumPrice = null; _sort = 'recommended'; });
+              },
+              child: const Text('Clear'),
+            ),
+          ]),
+        ]),
+      ),
       Expanded(
         child: FutureBuilder<List<ProductModel>>(
           future: _future,
@@ -93,13 +156,22 @@ class _ProductsPageState extends State<ProductsPage> {
               message: snapshot.error.toString(),
               onRetry: _refresh,
             );
-            final items = snapshot.data ?? [];
+            final items = (snapshot.data ?? []).where((product) {
+              if (_minimumPrice != null && product.sellingPrice < _minimumPrice!) return false;
+              if (_maximumPrice != null && product.sellingPrice > _maximumPrice!) return false;
+              return true;
+            }).toList();
+            if (_sort == 'price_low') {
+              items.sort((a, b) => a.sellingPrice.compareTo(b.sellingPrice));
+            } else if (_sort == 'price_high') {
+              items.sort((a, b) => b.sellingPrice.compareTo(a.sellingPrice));
+            }
             if (items.isEmpty) return _ProductState(
               icon: Icons.inventory_2_outlined,
-              title: _query.isEmpty ? 'No public products yet' : 'No matching products',
-              message: _query.isEmpty
+              title: _query.isEmpty && _minimumPrice == null && _maximumPrice == null ? 'No public products yet' : 'No matching products',
+              message: _query.isEmpty && _minimumPrice == null && _maximumPrice == null
                 ? 'Products from approved businesses will appear here.'
-                : 'Try another product name or brand.',
+                : 'Try another name or widen your price range.',
               onRetry: _refresh,
             );
             return RefreshIndicator(
