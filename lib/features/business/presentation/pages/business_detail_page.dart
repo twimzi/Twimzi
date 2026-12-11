@@ -447,22 +447,35 @@ class _BusinessReviewsSectionState extends State<_BusinessReviewsSection> {
   }
 }
 
-class _BusinessHoursSection extends StatelessWidget {
+class _BusinessHoursSection extends StatefulWidget {
   const _BusinessHoursSection({required this.businessId});
   final String businessId;
+
+  @override
+  State<_BusinessHoursSection> createState() => _BusinessHoursSectionState();
+}
+
+class _BusinessHoursSectionState extends State<_BusinessHoursSection> {
+  late Future<List<Map<String, dynamic>>> _future = _load();
 
   Future<List<Map<String, dynamic>>> _load() async {
     final response = await Supabase.instance.client.rpc(
       'get_public_business_hours',
-      params: {'p_business_id': businessId},
+      params: {'p_business_id': widget.businessId},
     );
     if (response is! List) return const [];
     return response.cast<Map<String, dynamic>>();
   }
 
   @override
+  void didUpdateWidget(covariant _BusinessHoursSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.businessId != widget.businessId) _future = _load();
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _load(),
+    future: _future,
     builder: (context, snapshot) {
       final rows = snapshot.data;
       if (snapshot.hasError || rows == null || rows.isEmpty) return const SizedBox.shrink();
@@ -505,14 +518,21 @@ class _BusinessHoursSection extends StatelessWidget {
   );
 }
 
-class _BusinessGallerySection extends StatelessWidget {
+class _BusinessGallerySection extends StatefulWidget {
   const _BusinessGallerySection({required this.businessId});
   final String businessId;
+
+  @override
+  State<_BusinessGallerySection> createState() => _BusinessGallerySectionState();
+}
+
+class _BusinessGallerySectionState extends State<_BusinessGallerySection> {
+  late Future<List<String>> _future = _loadImages();
 
   Future<List<String>> _loadImages() async {
     final rows = await Supabase.instance.client.rpc(
       'get_public_business_media',
-      params: {'p_business_id': businessId},
+      params: {'p_business_id': widget.businessId},
     );
     if (rows is! List || rows.isEmpty) return const [];
     final media = SupabaseMediaService();
@@ -527,8 +547,14 @@ class _BusinessGallerySection extends StatelessWidget {
   }
 
   @override
+  void didUpdateWidget(covariant _BusinessGallerySection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.businessId != widget.businessId) _future = _loadImages();
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<List<String>>(
-    future: _loadImages(),
+    future: _future,
     builder: (context, snapshot) {
       if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
         return const SizedBox.shrink();
