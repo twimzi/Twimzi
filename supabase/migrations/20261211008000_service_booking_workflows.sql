@@ -110,6 +110,21 @@ BEGIN
   )
   RETURNING id INTO v_booking_id;
 
+  INSERT INTO public.notifications(
+    recipient_profile_id, notification_type, title, message,
+    reference_type, reference_id, entity_type, entity_id,
+    action_type, action_value, metadata
+  )
+  VALUES (
+    v_service.owner_profile_id,
+    'booking_request',
+    'New service booking',
+    'A customer requested ' || v_service.service_name || '.',
+    'booking', v_booking_id, 'booking', v_booking_id,
+    'open_booking', v_booking_id::text,
+    jsonb_build_object('business_id', v_service.business_id, 'service_id', p_service_id)
+  );
+
   RETURN v_booking_id;
 END;
 $function$;
@@ -186,6 +201,9 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $function$
+DECLARE
+  v_customer_id uuid;
+  v_service_name text;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required.'; END IF;
   IF p_status NOT IN ('confirmed', 'cancelled', 'completed') THEN
@@ -196,8 +214,29 @@ BEGIN
   FROM public.businesses b
   WHERE bk.id = p_booking_id
     AND b.id = bk.business_id
-    AND b.owner_profile_id = auth.uid();
+    AND b.owner_profile_id = auth.uid()
+  RETURNING bk.customer_profile_id INTO v_customer_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Booking not found or access denied.'; END IF;
+
+  SELECT s.service_name INTO v_service_name
+  FROM public.bookings bk
+  LEFT JOIN public.services s ON s.id = bk.service_id
+  WHERE bk.id = p_booking_id;
+
+  INSERT INTO public.notifications(
+    recipient_profile_id, notification_type, title, message,
+    reference_type, reference_id, entity_type, entity_id,
+    action_type, action_value, metadata
+  )
+  VALUES (
+    v_customer_id,
+    'booking_status',
+    'Booking ' || initcap(p_status),
+    'Your service booking has been ' || p_status || '.',
+    'booking', p_booking_id, 'booking', p_booking_id,
+    'open_booking', p_booking_id::text,
+    jsonb_build_object('service_name', v_service_name, 'status', p_status)
+  );
   RETURN true;
 END;
 $function$;
@@ -208,14 +247,37 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $function$
+DECLARE
+  v_business_id uuid;
+  v_service_id uuid;
+  v_owner_id uuid;
+  v_service_name text;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required.'; END IF;
   UPDATE public.bookings
   SET booking_status = 'cancelled', updated_at = now()
   WHERE id = p_booking_id
     AND customer_profile_id = auth.uid()
-    AND booking_status = 'pending';
+    AND booking_status = 'pending'
+  RETURNING business_id, service_id INTO v_business_id, v_service_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Only your pending bookings can be cancelled.'; END IF;
+
+  SELECT owner_profile_id INTO v_owner_id FROM public.businesses WHERE id = v_business_id;
+  SELECT service_name INTO v_service_name FROM public.services WHERE id = v_service_id;
+  INSERT INTO public.notifications(
+    recipient_profile_id, notification_type, title, message,
+    reference_type, reference_id, entity_type, entity_id,
+    action_type, action_value, metadata
+  )
+  VALUES (
+    v_owner_id,
+    'booking_cancelled',
+    'Booking cancelled',
+    'A customer cancelled a booking for ' || COALESCE(v_service_name, 'a service') || '.',
+    'booking', p_booking_id, 'booking', p_booking_id,
+    'open_booking', p_booking_id::text,
+    jsonb_build_object('business_id', v_business_id, 'service_id', v_service_id)
+  );
   RETURN true;
 END;
 $function$;
