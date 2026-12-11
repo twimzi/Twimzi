@@ -26,24 +26,25 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
     int offset = 0,
   }) async {
     final trimmedQuery = query.trim();
-
-    if (trimmedQuery.isEmpty) {
-      return const [];
-    }
+    if (trimmedQuery.length < 2) return const [];
 
     final response = await _supabase.rpc(
       'search_all',
       params: {
-        'search_query': trimmedQuery,
-        'entity_type': entityType,
-        'limit_count': limit,
-        'offset_count': offset,
+        'p_search_text': trimmedQuery,
+        'p_entity_type': entityType ?? 'all',
+        'p_limit': limit.clamp(1, 100),
+        'p_offset': offset < 0 ? 0 : offset,
+        'p_category_id': null,
       },
     );
 
-    final data = (response as List<dynamic>).cast<Map<String, dynamic>>();
+    if (response is! List) {
+      throw const FormatException('Search returned an unexpected response.');
+    }
 
-    return data
+    return response
+        .cast<Map<String, dynamic>>()
         .map(SearchResultModel.fromJson)
         .toList(growable: false);
   }
