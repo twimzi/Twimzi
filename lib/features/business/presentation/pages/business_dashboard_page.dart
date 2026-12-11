@@ -11,6 +11,7 @@ import 'business_settings_page.dart';
 import 'business_media_gallery_page.dart';
 import 'business_hours_page.dart';
 import 'business_bookings_page.dart';
+import '../../../offers/presentation/pages/business_offers_page.dart';
 
 class BusinessDashboardPage extends StatefulWidget {
   const BusinessDashboardPage({
@@ -194,6 +195,17 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                   subtitle: 'Publish a product to your business profile',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => AddProductPage(businessId: widget.businessId),
+                  )),
+                ),
+                _ActionTile(
+                  icon: Icons.local_offer_outlined,
+                  title: 'Manage offers',
+                  subtitle: 'Create, edit and remove offer drafts',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => BusinessOffersPage(
+                      businessId: widget.businessId,
+                      businessName: widget.businessName,
+                    ),
                   )),
                 ),
                 _ActionTile(
