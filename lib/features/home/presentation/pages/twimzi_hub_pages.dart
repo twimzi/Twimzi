@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/push_notification_service.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
 
@@ -486,6 +487,9 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
         'updated_by': id,
         'updated_at': DateTime.now().toIso8601String(),
       }, onConflict: 'profile_id');
+      if (key == 'receive_push_notifications') {
+        await PushNotificationService.refreshRegistration();
+      }
     } catch (e) {
       if (mounted) setState(() { if (previous == null) { _values.remove(key); } else { _values[key] = previous; } _error = 'Could not save this setting. Check your account permissions.'; });
     } finally { if (mounted) setState(() => _saving = false); }
