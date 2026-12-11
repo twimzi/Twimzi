@@ -183,142 +183,156 @@ class _BusinessDashboardPageState extends State<BusinessDashboardPage> {
                     style: Theme.of(context).textTheme.bodySmall),
                 ],
                 const SizedBox(height: 20),
-                Text('Manage your business', style: Theme.of(context).textTheme.titleLarge),
+                Text('Business Studio', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 10),
-                _ActionTile(
+                _ActionSection(
+                  title: 'Catalogue',
+                  subtitle: 'Products and services',
                   icon: Icons.inventory_2_outlined,
-                  title: 'Manage products',
-                  subtitle: 'View, add and update your catalogue',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => ProductListPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.add_box_outlined,
-                  title: 'Add product',
-                  subtitle: 'Publish a product to your business profile',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => AddProductPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.article_outlined,
-                  title: 'Manage posts',
-                  subtitle: 'Create, edit and remove business updates',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessPostsPage(
-                      businessId: widget.businessId,
-                      businessName: widget.businessName,
+                  initiallyExpanded: true,
+                  children: [
+                    _ActionTile(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Manage products',
+                      subtitle: 'View, add and update your catalogue',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => ProductListPage(businessId: widget.businessId),
+                      )),
                     ),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.local_offer_outlined,
-                  title: 'Manage offers',
-                  subtitle: 'Create, edit and remove offer drafts',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessOffersPage(
-                      businessId: widget.businessId,
-                      businessName: widget.businessName,
+                    _ActionTile(
+                      icon: Icons.add_box_outlined,
+                      title: 'Add product',
+                      subtitle: 'Publish a product to your business profile',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => AddProductPage(businessId: widget.businessId),
+                      )),
                     ),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.event_note_outlined,
-                  title: 'Customer bookings',
-                  subtitle: 'Review, confirm and manage service requests',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessBookingsPage(
-                      businessId: widget.businessId,
-                      businessName: widget.businessName,
+                    _ActionTile(
+                      icon: Icons.handyman_outlined,
+                      title: 'Manage services',
+                      subtitle: 'Create, edit and manage service listings',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => HubServicesPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
                     ),
-                  )),
+                  ],
                 ),
-                _ActionTile(
-                  icon: Icons.handyman_outlined,
-                  title: 'Manage services',
-                  subtitle: 'Create, edit and manage service listings',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => HubServicesPage(businessId: widget.businessId, businessName: widget.businessName),
-                  )),
+                _ActionSection(
+                  title: 'Marketing & customers',
+                  subtitle: 'Posts, offers, bookings and conversations',
+                  icon: Icons.campaign_outlined,
+                  children: [
+                    _ActionTile(
+                      icon: Icons.article_outlined,
+                      title: 'Manage posts',
+                      subtitle: 'Create, edit and remove business updates',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessPostsPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.local_offer_outlined,
+                      title: 'Manage offers',
+                      subtitle: 'Create, edit and remove offer drafts',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessOffersPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.event_note_outlined,
+                      title: 'Customer bookings',
+                      subtitle: 'Review, confirm and manage service requests',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessBookingsPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'Customer messages',
+                      subtitle: 'Reply to customer enquiries',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const ChatPage(),
+                      )),
+                    ),
+                  ],
                 ),
-                _ActionTile(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Customer messages',
-                  subtitle: 'Reply to customer enquiries',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const ChatPage(),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.public_outlined,
-                  title: 'View public profile',
-                  subtitle: 'See how customers view your business',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessDetailPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
+                _ActionSection(
+                  title: 'Business profile & locations',
+                  subtitle: 'Public profile, contact details, branches and hours',
                   icon: Icons.storefront_outlined,
-                  title: 'Edit business profile',
-                  subtitle: 'Update business information and contact details',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
-                  )),
+                  children: [
+                    _ActionTile(
+                      icon: Icons.public_outlined,
+                      title: 'View public profile',
+                      subtitle: 'See how customers view your business',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessDetailPage(businessId: widget.businessId),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.storefront_outlined,
+                      title: 'Edit business profile',
+                      subtitle: 'Update business information and contact details',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessSettingsPage(businessId: widget.businessId),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.account_tree_outlined,
+                      title: 'Manage branches',
+                      subtitle: 'Add and update branch locations',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessBranchesPage(businessId: widget.businessId),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.schedule_outlined,
+                      title: 'Business hours',
+                      subtitle: 'Set weekly opening and closing times',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessHoursPage(businessId: widget.businessId),
+                      )),
+                    ),
+                    _ActionTile(
+                      icon: Icons.photo_library_outlined,
+                      title: 'Branding & gallery',
+                      subtitle: 'Manage your logo, cover image and business photos',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessMediaGalleryPage(businessId: widget.businessId),
+                      )),
+                    ),
+                  ],
                 ),
-                _ActionTile(
+                _ActionSection(
+                  title: 'Growth & support',
+                  subtitle: 'Improve performance and get help',
                   icon: Icons.trending_up_rounded,
-                  title: 'Growth centre',
-                  subtitle: 'Improve your profile and share your business',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessGrowthPage(
-                      businessId: widget.businessId,
-                      businessName: widget.businessName,
+                  children: [
+                    _ActionTile(
+                      icon: Icons.trending_up_rounded,
+                      title: 'Growth centre',
+                      subtitle: 'Improve your profile and share your business',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessGrowthPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
                     ),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.support_agent_outlined,
-                  title: 'Business support',
-                  subtitle: 'Submit requests and track support tickets',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessSupportPage(
-                      businessId: widget.businessId,
-                      businessName: widget.businessName,
+                    _ActionTile(
+                      icon: Icons.support_agent_outlined,
+                      title: 'Business support',
+                      subtitle: 'Submit requests and track support tickets',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => BusinessSupportPage(businessId: widget.businessId, businessName: widget.businessName),
+                      )),
                     ),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.account_tree_outlined,
-                  title: 'Manage branches',
-                  subtitle: 'Add and update branch locations',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessBranchesPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.schedule_outlined,
-                  title: 'Business hours',
-                  subtitle: 'Set weekly opening and closing times',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessHoursPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.photo_library_outlined,
-                  title: 'Branding & gallery',
-                  subtitle: 'Manage your logo, cover image and business photos',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => BusinessMediaGalleryPage(businessId: widget.businessId),
-                  )),
-                ),
-                _ActionTile(
-                  icon: Icons.settings_outlined,
-                  title: 'Account settings',
-                  subtitle: 'Manage privacy and notification preferences',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const HubSettingsPage(),
-                  )),
+                    _ActionTile(
+                      icon: Icons.settings_outlined,
+                      title: 'Account settings',
+                      subtitle: 'Manage privacy and notification preferences',
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const HubSettingsPage(),
+                      )),
+                    ),
+                  ],
                 ),
               ],
             ),
