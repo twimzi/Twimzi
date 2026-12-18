@@ -404,10 +404,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                       return ActionChip(
                         avatar: Icon(_categoryIcon(category['icon_name']?.toString()), size: 17),
                         label: Text(name),
-                        onPressed: () => setState(() {
-                          _searchInitialQuery = name;
-                          _currentIndex = 2;
-                        }),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SearchPage(
+                              initialQuery: name,
+                              initialEntityType: 'business',
+                            ),
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
