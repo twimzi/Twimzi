@@ -556,6 +556,64 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
   }
 
+  Future<void> _changeEmail() async {
+    final controller = TextEditingController(
+      text: _client.auth.currentUser?.email ?? '',
+    );
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change email address'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'New email address',
+            hintText: 'name@example.com',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (email == null || email.isEmpty) return;
+    final current = _client.auth.currentUser?.email?.toLowerCase();
+    if (email.toLowerCase() == current) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a different email address.')),
+        );
+      }
+      return;
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(email: email));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Email change requested. Confirm the verification email to complete it.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update email: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _set(String key, bool value) async {
     final id = _client.auth.currentUser?.id;
     if (id == null) return;
@@ -606,6 +664,14 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const ChangePasswordPage(),
               )),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.alternate_email_rounded),
+              title: const Text('Change email address'),
+              subtitle: const Text('Update your sign-in email with verification'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _changeEmail,
             ),
             const Divider(height: 1),
             ListTile(
