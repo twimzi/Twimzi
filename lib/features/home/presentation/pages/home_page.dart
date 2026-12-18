@@ -14,6 +14,7 @@ import 'twimzi_hub_pages.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
+import '../../../discover/presentation/pages/category_businesses_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../service/presentation/pages/service_list_page.dart';
@@ -33,6 +34,7 @@ final _homeCategoriesProvider =
       .from('categories')
       .select('id,category_name,icon_name,slug')
       .eq('is_active', true)
+      .eq('is_searchable', true)
       .isFilter('deleted_at', null)
       .order('sort_order')
       .limit(12);
@@ -339,8 +341,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                       scrollDirection: Axis.horizontal,
                       itemCount: items.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) =>
-                          _OfferHighlight(offer: items[index]),
+                      itemBuilder: (context, index) => _OfferHighlight(
+                        offer: items[index],
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const OffersPage(),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
           ),
@@ -404,10 +412,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                       return ActionChip(
                         avatar: Icon(_categoryIcon(category['icon_name']?.toString()), size: 17),
                         label: Text(name),
-                        onPressed: () => setState(() {
-                          _searchInitialQuery = name;
-                          _currentIndex = 2;
-                        }),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CategoryBusinessesPage(
+                              categoryId: category['id'].toString(),
+                              categoryName: name,
+                            ),
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -789,8 +801,9 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _OfferHighlight extends StatelessWidget {
-  const _OfferHighlight({required this.offer});
+  const _OfferHighlight({required this.offer, required this.onTap});
   final Map<String, dynamic> offer;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -801,18 +814,24 @@ class _OfferHighlight extends StatelessWidget {
             ? '${amount.toStringAsFixed(0)}% OFF'
             : '₹${amount.toStringAsFixed(0)} OFF'
         : (offer['offer_type']?.toString() ?? 'SPECIAL OFFER');
-    return Container(
-      width: 270,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [TwimziColors.primary, TwimziColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
+        child: Container(
+          width: 270,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [TwimziColors.primary, TwimziColors.primaryDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(badge,
@@ -835,7 +854,9 @@ class _OfferHighlight extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white70),
           ),
-        ],
+          ],
+          ),
+        ),
       ),
     );
   }

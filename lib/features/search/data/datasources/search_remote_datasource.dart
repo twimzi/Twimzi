@@ -6,6 +6,7 @@ abstract class SearchRemoteDataSource {
   Future<List<SearchResultModel>> search({
     required String query,
     String? entityType,
+    String? categoryId,
     int limit = 20,
     int offset = 0,
   });
@@ -22,6 +23,7 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
   Future<List<SearchResultModel>> search({
     required String query,
     String? entityType,
+    String? categoryId,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -35,7 +37,7 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
         'p_entity_type': entityType ?? 'all',
         'p_limit': limit.clamp(1, 100),
         'p_offset': offset < 0 ? 0 : offset,
-        'p_category_id': null,
+        'p_category_id': categoryId,
       },
     );
 

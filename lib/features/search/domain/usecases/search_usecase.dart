@@ -14,6 +14,7 @@ class SearchUseCase {
   Future<List<SearchResult>> call({
     required String query,
     String? entityType,
+    String? categoryId,
     int limit = 20,
     int offset = 0,
   }) {
@@ -26,6 +27,7 @@ class SearchUseCase {
     return _repository.search(
       query: trimmedQuery,
       entityType: entityType,
+      categoryId: categoryId,
       limit: limit,
       offset: offset,
     );

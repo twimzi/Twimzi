@@ -6,6 +6,7 @@ class SearchState extends Equatable {
   const SearchState({
     this.query = '',
     this.entityType,
+    this.categoryId,
     this.results = const <SearchResult>[],
     this.isLoading = false,
     this.isLoadingMore = false,
@@ -17,6 +18,7 @@ class SearchState extends Equatable {
 
   final String query;
   final String? entityType;
+  final String? categoryId;
   final List<SearchResult> results;
 
   final bool isLoading;
@@ -38,6 +40,7 @@ class SearchState extends Equatable {
   SearchState copyWith({
     String? query,
     String? entityType,
+    String? categoryId,
     List<SearchResult>? results,
     bool? isLoading,
     bool? isLoadingMore,
@@ -50,6 +53,7 @@ class SearchState extends Equatable {
     return SearchState(
       query: query ?? this.query,
       entityType: entityType ?? this.entityType,
+      categoryId: categoryId ?? this.categoryId,
       results: results ?? this.results,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -67,6 +71,7 @@ class SearchState extends Equatable {
   List<Object?> get props => [
     query,
     entityType,
+    categoryId,
     results,
     isLoading,
     isLoadingMore,

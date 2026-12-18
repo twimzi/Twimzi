@@ -6,7 +6,9 @@ import '../../../favorites/domain/entities/favorite.dart';
 import '../../../favorites/presentation/widgets/favorite_toggle_button.dart';
 
 class ServiceListPage extends StatefulWidget {
-  const ServiceListPage({super.key});
+  const ServiceListPage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   State<ServiceListPage> createState() => _ServiceListPageState();
@@ -31,6 +33,8 @@ class _ServiceListPageState extends State<ServiceListPage> {
   @override
   void initState() {
     super.initState();
+    _query = widget.initialQuery.trim();
+    _searchController.text = _query;
     _future = _load();
   }
 

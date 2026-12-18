@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../business/presentation/pages/business_detail_page.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
 import '../../domain/entities/search_result.dart';
 
 class SearchResultTile extends StatelessWidget {
@@ -12,6 +15,34 @@ class SearchResultTile extends StatelessWidget {
   final SearchResult result;
   final VoidCallback? onTap;
 
+  void _openResult(BuildContext context) {
+    switch (result.entityType.toLowerCase()) {
+      case 'business':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => BusinessDetailPage(
+            businessId: (result.businessId?.isNotEmpty ?? false)
+                ? result.businessId!
+                : result.id,
+          ),
+        ));
+        break;
+      case 'product':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ProductDetailsPage(productId: result.id),
+        ));
+        break;
+      case 'service':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ServiceListPage(initialQuery: result.title),
+        ));
+        break;
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Details are not available for this result yet.')),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -23,7 +54,7 @@ class SearchResultTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: onTap ?? () => _openResult(context),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -122,38 +153,28 @@ class _ImageSection extends StatelessWidget {
           width: 72,
           height: 72,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) =>
-              _Placeholder(entityType: entityType),
+          errorBuilder: (_, _, _) => _Placeholder(entityType: entityType),
         ),
       );
     }
-
     return _Placeholder(entityType: entityType);
   }
 }
 
 class _Placeholder extends StatelessWidget {
-  const _Placeholder({
-    required this.entityType,
-  });
-
+  const _Placeholder({required this.entityType});
   final String entityType;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(
-        _icon(),
-        size: 34,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(_icon(), size: 34),
+      );
 
   IconData _icon() {
     switch (entityType.toLowerCase()) {
@@ -170,36 +191,24 @@ class _Placeholder extends StatelessWidget {
 }
 
 class _InfoChip extends StatelessWidget {
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-  });
-
+  const _InfoChip({required this.icon, required this.label});
   final IconData icon;
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14),
+            const SizedBox(width: 4),
+            Text(label, style: Theme.of(context).textTheme.labelSmall),
+          ],
+        ),
+      );
 }

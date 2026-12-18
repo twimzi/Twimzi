@@ -8,6 +8,7 @@ abstract class SearchRepository {
   Future<List<SearchResult>> search({
     required String query,
     String? entityType,
+    String? categoryId,
     int limit = 20,
     int offset = 0,
   });

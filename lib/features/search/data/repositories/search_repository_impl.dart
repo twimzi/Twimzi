@@ -13,12 +13,14 @@ class SearchRepositoryImpl implements SearchRepository {
   Future<List<SearchResult>> search({
     required String query,
     String? entityType,
+    String? categoryId,
     int limit = 20,
     int offset = 0,
   }) async {
     final results = await _remoteDataSource.search(
       query: query,
       entityType: entityType,
+      categoryId: categoryId,
       limit: limit,
       offset: offset,
     );

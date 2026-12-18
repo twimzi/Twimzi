@@ -3,9 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/push_notification_service.dart';
 
+import '../../../business/presentation/pages/business_detail_page.dart';
 import '../../../business/presentation/providers/business_provider.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../offers/presentation/pages/offers_page.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/edit_profile_page.dart';
+import '../../../profile/presentation/pages/change_password_page.dart';
+import '../../../service/presentation/pages/my_bookings_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
 
 final _hubNewsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client.from('business_news')
@@ -397,8 +408,69 @@ class _EditorialDetailPage extends StatelessWidget {
         Text(_hubDate(item['published_at']), style: Theme.of(context).textTheme.labelSmall),
         const SizedBox(height: 16),
         SelectableText((item['content'] ?? item[summaryKey] ?? '').toString()),
-        if ((item['source_url'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () {}, icon: const Icon(Icons.open_in_new), label: const Text('Source link')),
+        if ((item['source_url'] ?? '').toString().isNotEmpty)
+          TextButton.icon(
+            onPressed: () async {
+              final uri = Uri.tryParse(item['source_url'].toString());
+              if (uri == null || !uri.hasScheme ||
+                  (uri.scheme != 'https' && uri.scheme != 'http')) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('This source link is invalid.')),
+                );
+                return;
+              }
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            },
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Open source'),
+          ),
       ])),
+    );
+  }
+}
+
+
+Future<void> _openNotificationAction(
+  BuildContext context,
+  Map<String, dynamic> notification,
+) async {
+  final type = (notification['action_type'] ?? '').toString().trim().toLowerCase();
+  final value = (notification['action_value'] ?? '').toString().trim();
+
+  if (value.startsWith('https://') || value.startsWith('http://') ||
+      type == 'url' || type == 'external_url') {
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.hasScheme ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    return;
+  }
+
+  Widget? destination;
+  if (type.contains('business') && value.isNotEmpty) {
+    destination = BusinessDetailPage(businessId: value);
+  } else if (type.contains('product') && value.isNotEmpty) {
+    destination = ProductDetailsPage(productId: value);
+  } else if (type.contains('service')) {
+    destination = ServiceListPage(initialQuery: value);
+  } else if (type.contains('booking')) {
+    destination = const MyBookingsPage();
+  } else if (type.contains('chat') || type.contains('conversation')) {
+    destination = ChatPage(
+      initialConversationId: value.isEmpty ? null : value,
+    );
+  } else if (type.contains('community') || type.contains('post') ||
+      type.contains('story')) {
+    destination = const CommunityPage();
+  } else if (type.contains('offer')) {
+    destination = const OffersPage();
+  } else if (type.contains('profile')) {
+    destination = const ProfilePage();
+  }
+
+  if (destination != null && context.mounted) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => destination!),
     );
   }
 }
@@ -435,8 +507,14 @@ class HubNotificationsPage extends ConsumerWidget {
                   isThreeLine: true,
                   onTap: () async {
                     if (item['read_at'] == null) {
-                      await Supabase.instance.client.rpc('mark_notification_read', params: {'p_notification_id': item['id']});
+                      await Supabase.instance.client.rpc(
+                        'mark_notification_read',
+                        params: {'p_notification_id': item['id']},
+                      );
                       ref.invalidate(_hubNotificationsProvider);
+                    }
+                    if (context.mounted) {
+                      await _openNotificationAction(context, item);
                     }
                   },
                 ),
@@ -478,6 +556,74 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
   }
 
+  Future<void> _openWebPage(String path) async {
+    final uri = Uri.https('www.twimzi.com', path);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This page could not be opened.')),
+      );
+    }
+  }
+
+  Future<void> _changeEmail() async {
+    final controller = TextEditingController(
+      text: _client.auth.currentUser?.email ?? '',
+    );
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change email address'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'New email address',
+            hintText: 'name@example.com',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (email == null || email.isEmpty) return;
+    final current = _client.auth.currentUser?.email?.toLowerCase();
+    if (email.toLowerCase() == current) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a different email address.')),
+        );
+      }
+      return;
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(email: email));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Email change requested. Confirm the verification email to complete it.'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update email: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _set(String key, bool value) async {
     final id = _client.auth.currentUser?.id;
     if (id == null) return;
@@ -507,6 +653,49 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
       ? _HubError(message: _error!, onRetry: _load)
       : ListView(padding: const EdgeInsets.all(16), children: [
         if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        Text('Account & security', style: Theme.of(context).textTheme.titleMedium),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.person_outline_rounded),
+              title: const Text('Personal information'),
+              subtitle: const Text('Update your name, phone, photo and profile'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const EditProfilePage(),
+              )),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded),
+              title: const Text('Change password'),
+              subtitle: const Text('Update your account password'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const ChangePasswordPage(),
+              )),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.alternate_email_rounded),
+              title: const Text('Change email address'),
+              subtitle: const Text('Update your sign-in email with verification'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: _changeEmail,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: const Text('Notification centre'),
+              subtitle: const Text('View alerts and account activity'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const HubNotificationsPage(),
+              )),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 20),
         Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
         _HubSwitch(title: 'Push notifications', value: _values['receive_push_notifications'] as bool? ?? true, onChanged: (v) => _set('receive_push_notifications', v)),
         _HubSwitch(title: 'Email notifications', value: _values['receive_email_notifications'] as bool? ?? true, onChanged: (v) => _set('receive_email_notifications', v)),
@@ -518,6 +707,39 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
         _HubSwitch(title: 'Show phone number', value: _values['show_phone_number'] as bool? ?? false, onChanged: (v) => _set('show_phone_number', v)),
         _HubSwitch(title: 'Show email address', value: _values['show_email'] as bool? ?? false, onChanged: (v) => _set('show_email', v)),
         _HubSwitch(title: 'Location access', value: _values['location_enabled'] as bool? ?? true, onChanged: (v) => _set('location_enabled', v)),
+        const Divider(height: 28),
+        Text('Legal & help', style: Theme.of(context).textTheme.titleMedium),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy policy'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/privacy-policy'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Terms & conditions'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/terms-and-conditions'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Community guidelines'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/community-guidelines'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.support_agent_outlined),
+              title: const Text('Contact Twimzi support'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/contact'),
+            ),
+          ]),
+        ),
       ]),
   );
 }
