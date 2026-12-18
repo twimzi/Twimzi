@@ -9,9 +9,14 @@ import '../widgets/search_loading_widget.dart';
 import '../widgets/search_result_tile.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key, this.initialQuery = ''});
+  const SearchPage({
+    super.key,
+    this.initialQuery = '',
+    this.initialEntityType,
+  });
 
   final String initialQuery;
+  final String? initialEntityType;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -27,19 +32,18 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (widget.initialQuery.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          ref.read(searchProvider.notifier).search(widget.initialQuery);
+          ref.read(searchProvider.notifier).search(
+                widget.initialQuery,
+                entityType: widget.initialEntityType,
+              );
         }
       });
     }
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients) {
-      return;
-    }
-
+    if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
-
     if (position.pixels >= position.maxScrollExtent - 300) {
       ref.read(searchProvider.notifier).loadMore();
     }
@@ -54,24 +58,28 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final SearchState state = ref.watch(searchProvider);
+    final isBusinessCategory = widget.initialEntityType == 'business' &&
+        widget.initialQuery.trim().isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search'),
+        title: Text(isBusinessCategory
+            ? 'Businesses · ${widget.initialQuery}'
+            : 'Search'),
       ),
       body: Column(
         children: [
           SearchBarWidget(
             initialValue: state.query,
-            onChanged: (value) {
-              ref.read(searchProvider.notifier).search(value);
-            },
-            onSubmitted: (value) {
-              ref.read(searchProvider.notifier).search(value);
-            },
-            onClear: () {
-              ref.read(searchProvider.notifier).clear();
-            },
+            onChanged: (value) => ref.read(searchProvider.notifier).search(
+                  value,
+                  entityType: widget.initialEntityType,
+                ),
+            onSubmitted: (value) => ref.read(searchProvider.notifier).search(
+                  value,
+                  entityType: widget.initialEntityType,
+                ),
+            onClear: () => ref.read(searchProvider.notifier).clear(),
           ),
           Expanded(
             child: Builder(
@@ -79,7 +87,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 if (state.isLoading && state.results.isEmpty) {
                   return const SearchLoadingWidget();
                 }
-
                 if (state.results.isEmpty && state.errorMessage != null) {
                   return Center(
                     child: Padding(
@@ -89,11 +96,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         children: [
                           const Icon(Icons.cloud_off_outlined, size: 44),
                           const SizedBox(height: 10),
-                          const Text('Search is temporarily unavailable.'),
+                          const Text('Results could not be loaded.'),
                           const SizedBox(height: 8),
                           Text(state.errorMessage!, textAlign: TextAlign.center),
                           TextButton.icon(
-                            onPressed: () => ref.read(searchProvider.notifier).search(state.query),
+                            onPressed: () => ref.read(searchProvider.notifier).search(
+                                  state.query,
+                                  entityType: widget.initialEntityType,
+                                ),
                             icon: const Icon(Icons.refresh_rounded),
                             label: const Text('Try again'),
                           ),
@@ -102,37 +112,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ),
                   );
                 }
-
-                if (state.results.isEmpty) {
-                  return const SearchEmptyWidget();
-                }
+                if (state.results.isEmpty) return const SearchEmptyWidget();
 
                 return RefreshIndicator(
                   onRefresh: () async {
-                    await ref
-                        .read(searchProvider.notifier)
-                        .search(state.query);
+                    await ref.read(searchProvider.notifier).search(
+                          state.query,
+                          entityType: widget.initialEntityType,
+                        );
                   },
                   child: ListView.separated(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16),
                     itemCount: state.results.length +
                         (state.isLoadingMore ? 1 : 0),
-                    separatorBuilder: (_, _) =>
-                    const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       if (index >= state.results.length) {
                         return const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(
-                            child: CircularProgressIndicator(),
-                          ),
+                          child: Center(child: CircularProgressIndicator()),
                         );
                       }
-
-                      return SearchResultTile(
-                        result: state.results[index],
-                      );
+                      return SearchResultTile(result: state.results[index]);
                     },
                   ),
                 );
