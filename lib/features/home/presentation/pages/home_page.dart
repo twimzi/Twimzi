@@ -34,6 +34,7 @@ final _homeCategoriesProvider =
       .from('categories')
       .select('id,category_name,icon_name,slug')
       .eq('is_active', true)
+      .eq('is_searchable', true)
       .isFilter('deleted_at', null)
       .order('sort_order')
       .limit(12);
