@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../community/presentation/pages/community_page.dart';
+import '../../../media/data/services/supabase_media_service.dart';
 
 class CreateBusinessPostPage extends ConsumerStatefulWidget {
   const CreateBusinessPostPage({super.key, this.businessId});
@@ -20,6 +24,8 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
   final _descriptionController = TextEditingController();
   String? _businessId;
   bool _saving = false;
+  File? _selectedImage;
+  final _imagePicker = ImagePicker();
 
   @override
   void initState() {
@@ -32,6 +38,20 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1920,
+      );
+      if (picked != null && mounted) setState(() => _selectedImage = File(picked.path));
+    } catch (error) {
+      _message('Image could not be selected: $error');
+    }
   }
 
   Future<void> _publish() async {
@@ -47,8 +67,10 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
       return;
     }
     setState(() => _saving = true);
+    String? uploadedMediaId;
+    String? createdPostId;
     try {
-      await Supabase.instance.client.from('business_posts').insert({
+      final post = await Supabase.instance.client.from('business_posts').insert({
         'business_id': _businessId,
         'author_profile_id': user.id,
         'created_by': user.id,
@@ -62,7 +84,26 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
         'description': description.isEmpty ? null : description,
         'published_at': DateTime.now().toUtc().toIso8601String(),
         'is_active': true,
-      });
+      }).select('id').single();
+      createdPostId = post['id'].toString();
+
+      if (_selectedImage != null) {
+        final media = await SupabaseMediaService().upload(
+          file: _selectedImage!,
+          folder: 'business-posts',
+          uploadedBy: user.id,
+          isPublic: true,
+        );
+        uploadedMediaId = media.mediaId;
+        await Supabase.instance.client.from('business_post_media').insert({
+          'post_id': createdPostId,
+          'media_id': media.mediaId,
+          'media_type': 'image',
+          'is_primary': true,
+          'sort_order': 0,
+          'is_active': true,
+        });
+      }
       ref.invalidate(communityPostsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -71,6 +112,15 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
         Navigator.pop(context);
       }
     } catch (error) {
+      if (createdPostId != null) {
+        try {
+          await Supabase.instance.client.from('business_posts')
+              .delete().eq('id', createdPostId);
+        } catch (_) {}
+      }
+      if (uploadedMediaId != null) {
+        try { await SupabaseMediaService().delete(mediaId: uploadedMediaId); } catch (_) {}
+      }
       _message(error.toString().contains('Exact business GPS location')
           ? 'Add the exact GPS location to your business Head Office before publishing.'
           : 'Post could not be published: $error');
@@ -145,6 +195,32 @@ class _CreateBusinessPostPageState extends ConsumerState<CreateBusinessPostPage>
                   alignLabelWithHint: true,
                 ),
               ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _pickImage,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(_selectedImage == null ? 'Add post image' : 'Change post image'),
+              ),
+              if (_selectedImage != null) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.file(
+                    _selectedImage!,
+                    height: 190,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _saving ? null : () => setState(() => _selectedImage = null),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Remove image'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _saving ? null : _publish,
