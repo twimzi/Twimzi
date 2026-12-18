@@ -192,14 +192,14 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
         throw Exception('Enter a valid established year.');
       }
       final keywords = _keywords.text
-          .split(RegExp(r'[,;\\n]+'))
+          .split(RegExp(r'[,;\n]+'))
           .map((value) => value.trim())
           .where((value) => value.isNotEmpty)
           .toSet()
           .toList();
       final hashtags = _hashtags.text
           .split(RegExp(r'[,;\\n]+'))
-          .map((value) => value.trim().replaceAll(RegExp(r'^#+'), '').replaceAll(RegExp(r'\\s+'), ''))
+          .map((value) => value.trim().replaceAll(RegExp(r'^#+'), '').replaceAll(RegExp(r'\s+'), ''))
           .where((value) => value.isNotEmpty)
           .map((value) => '#$value')
           .toSet()
