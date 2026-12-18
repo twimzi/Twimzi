@@ -45,6 +45,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
   Future<void> search(
       String query, {
         String? entityType,
+        String? categoryId,
       }) async {
     _debounce?.cancel();
     final requestSequence = ++_requestSequence;
@@ -52,12 +53,14 @@ class SearchNotifier extends StateNotifier<SearchState> {
     state = state.copyWith(
       query: query,
       entityType: entityType,
+      categoryId: categoryId,
     );
 
     if (query.trim().length < 2) {
       state = SearchState.initial().copyWith(
         query: query,
         entityType: entityType,
+        categoryId: categoryId,
       );
       return;
     }
@@ -74,6 +77,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
           final results = await _searchUseCase(
             query: query,
             entityType: entityType,
+            categoryId: categoryId,
             limit: state.limit,
             offset: 0,
           );
@@ -116,6 +120,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
       final results = await _searchUseCase(
         query: currentQuery,
         entityType: currentEntityType,
+        categoryId: state.categoryId,
         limit: currentLimit,
         offset: currentOffset,
       );
