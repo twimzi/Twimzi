@@ -556,6 +556,16 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
     } catch (e) { if (mounted) setState(() { _loading = false; _error = 'Settings could not be loaded.'; }); }
   }
 
+  Future<void> _openWebPage(String path) async {
+    final uri = Uri.https('www.twimzi.com', path);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This page could not be opened.')),
+      );
+    }
+  }
+
   Future<void> _changeEmail() async {
     final controller = TextEditingController(
       text: _client.auth.currentUser?.email ?? '',
@@ -697,6 +707,39 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
         _HubSwitch(title: 'Show phone number', value: _values['show_phone_number'] as bool? ?? false, onChanged: (v) => _set('show_phone_number', v)),
         _HubSwitch(title: 'Show email address', value: _values['show_email'] as bool? ?? false, onChanged: (v) => _set('show_email', v)),
         _HubSwitch(title: 'Location access', value: _values['location_enabled'] as bool? ?? true, onChanged: (v) => _set('location_enabled', v)),
+        const Divider(height: 28),
+        Text('Legal & help', style: Theme.of(context).textTheme.titleMedium),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy policy'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/privacy-policy'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Terms & conditions'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/terms-and-conditions'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Community guidelines'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/community-guidelines'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.support_agent_outlined),
+              title: const Text('Contact Twimzi support'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => _openWebPage('/contact'),
+            ),
+          ]),
+        ),
       ]),
   );
 }
