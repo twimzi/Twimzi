@@ -13,10 +13,12 @@ class SearchPage extends ConsumerStatefulWidget {
     super.key,
     this.initialQuery = '',
     this.initialEntityType,
+    this.initialCategoryId,
   });
 
   final String initialQuery;
   final String? initialEntityType;
+  final String? initialCategoryId;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -35,6 +37,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ref.read(searchProvider.notifier).search(
                 widget.initialQuery,
                 entityType: widget.initialEntityType,
+                categoryId: widget.initialCategoryId,
               );
         }
       });
@@ -74,6 +77,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             onChanged: (value) => ref.read(searchProvider.notifier).search(
                   value,
                   entityType: widget.initialEntityType,
+                  categoryId: widget.initialCategoryId,
                 ),
             onSubmitted: (value) => ref.read(searchProvider.notifier).search(
                   value,
@@ -119,6 +123,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     await ref.read(searchProvider.notifier).search(
                           state.query,
                           entityType: widget.initialEntityType,
+                          categoryId: widget.initialCategoryId,
                         );
                   },
                   child: ListView.separated(
