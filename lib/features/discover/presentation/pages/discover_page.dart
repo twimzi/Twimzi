@@ -73,7 +73,10 @@ class DiscoverPage extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SearchPage(initialQuery: name),
+                    builder: (_) => SearchPage(
+                      initialQuery: name,
+                      initialEntityType: 'business',
+                    ),
                   ),
                 ),
                 child: Container(
