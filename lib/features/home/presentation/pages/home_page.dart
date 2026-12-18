@@ -14,6 +14,7 @@ import 'twimzi_hub_pages.dart';
 import '../../../search/presentation/pages/search_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../discover/presentation/pages/discover_page.dart';
+import '../../../discover/presentation/pages/category_businesses_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../service/presentation/pages/service_list_page.dart';
