@@ -82,6 +82,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             onSubmitted: (value) => ref.read(searchProvider.notifier).search(
                   value,
                   entityType: widget.initialEntityType,
+                  categoryId: widget.initialCategoryId,
                 ),
             onClear: () => ref.read(searchProvider.notifier).clear(),
           ),
@@ -107,6 +108,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             onPressed: () => ref.read(searchProvider.notifier).search(
                                   state.query,
                                   entityType: widget.initialEntityType,
+                                  categoryId: widget.initialCategoryId,
                                 ),
                             icon: const Icon(Icons.refresh_rounded),
                             label: const Text('Try again'),
