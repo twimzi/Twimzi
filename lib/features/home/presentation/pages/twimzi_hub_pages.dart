@@ -13,6 +13,8 @@ import '../../../community/presentation/pages/community_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../product/presentation/pages/product_details_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/edit_profile_page.dart';
+import '../../../profile/presentation/pages/change_password_page.dart';
 import '../../../service/presentation/pages/my_bookings_page.dart';
 import '../../../service/presentation/pages/service_list_page.dart';
 
@@ -583,6 +585,41 @@ class _HubSettingsPageState extends State<HubSettingsPage> {
       ? _HubError(message: _error!, onRetry: _load)
       : ListView(padding: const EdgeInsets.all(16), children: [
         if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        Text('Account & security', style: Theme.of(context).textTheme.titleMedium),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.person_outline_rounded),
+              title: const Text('Personal information'),
+              subtitle: const Text('Update your name, phone, photo and profile'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const EditProfilePage(),
+              )),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded),
+              title: const Text('Change password'),
+              subtitle: const Text('Update your account password'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const ChangePasswordPage(),
+              )),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: const Text('Notification centre'),
+              subtitle: const Text('View alerts and account activity'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const HubNotificationsPage(),
+              )),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 20),
         Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
         _HubSwitch(title: 'Push notifications', value: _values['receive_push_notifications'] as bool? ?? true, onChanged: (v) => _set('receive_push_notifications', v)),
         _HubSwitch(title: 'Email notifications', value: _values['receive_email_notifications'] as bool? ?? true, onChanged: (v) => _set('receive_email_notifications', v)),
