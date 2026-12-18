@@ -76,6 +76,7 @@ class DiscoverPage extends ConsumerWidget {
                     builder: (_) => SearchPage(
                       initialQuery: name,
                       initialEntityType: 'business',
+                      initialCategoryId: item['id']?.toString(),
                     ),
                   ),
                 ),
