@@ -21,6 +21,10 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
   final _client = Supabase.instance.client;
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _legalName = TextEditingController();
+  final _publicHandle = TextEditingController();
+  final _keywords = TextEditingController();
+  final _hashtags = TextEditingController();
   final _description = TextEditingController();
   final _type = TextEditingController();
   final _email = TextEditingController();
@@ -53,6 +57,10 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
   @override
   void dispose() {
     _name.dispose();
+    _legalName.dispose();
+    _publicHandle.dispose();
+    _keywords.dispose();
+    _hashtags.dispose();
     _description.dispose();
     _type.dispose();
     _email.dispose();
@@ -76,13 +84,17 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
       final user = _client.auth.currentUser;
       if (user == null) throw Exception('Please sign in again.');
       final row = await _client.from('businesses')
-          .select('business_name,description,business_type,email,phone,whatsapp_number,website,gst_number,pan_number,established_year')
+          .select('business_name,legal_name,public_handle,keywords,hashtags,description,business_type,email,phone,whatsapp_number,website,gst_number,pan_number,established_year')
           .eq('id', widget.businessId)
           .eq('owner_profile_id', user.id)
           .isFilter('deleted_at', null)
           .maybeSingle();
       if (row == null) throw Exception('Business not found or access denied.');
       _name.text = row['business_name']?.toString() ?? '';
+      _legalName.text = row['legal_name']?.toString() ?? '';
+      _publicHandle.text = row['public_handle']?.toString() ?? '';
+      _keywords.text = (row['keywords'] as List? ?? []).join(', ');
+      _hashtags.text = (row['hashtags'] as List? ?? []).join(', ');
       _description.text = row['description']?.toString() ?? '';
       _type.text = row['business_type']?.toString() ?? '';
       _email.text = row['email']?.toString() ?? '';
@@ -179,8 +191,25 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
           (year == null || year < 1800 || year > DateTime.now().year)) {
         throw Exception('Enter a valid established year.');
       }
+      final keywords = _keywords.text
+          .split(RegExp(r'[,;\\n]+'))
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .toList();
+      final hashtags = _hashtags.text
+          .split(RegExp(r'[,;\\n]+'))
+          .map((value) => value.trim().replaceAll(RegExp(r'^#+'), '').replaceAll(RegExp(r'\\s+'), ''))
+          .where((value) => value.isNotEmpty)
+          .map((value) => '#$value')
+          .toSet()
+          .toList();
       await _client.from('businesses').update({
         'business_name': _name.text.trim(),
+        'legal_name': _legalName.text.trim().isEmpty ? null : _legalName.text.trim(),
+        'public_handle': _publicHandle.text.trim().isEmpty ? null : _publicHandle.text.trim().replaceFirst(RegExp(r'^@'), ''),
+        'keywords': keywords,
+        'hashtags': hashtags,
         'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
         'business_type': _type.text.trim(),
         'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
@@ -254,9 +283,19 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
                 const SizedBox(height: 12),
                 TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Business name'), validator: (v) => v == null || v.trim().isEmpty ? 'Business name is required.' : null),
                 const SizedBox(height: 12),
+                TextFormField(controller: _legalName, decoration: const InputDecoration(labelText: 'Legal / registered name')),
+                const SizedBox(height: 12),
+                TextFormField(controller: _publicHandle, decoration: const InputDecoration(labelText: 'Public handle', prefixText: '@')),
+                const SizedBox(height: 12),
                 TextFormField(controller: _type, decoration: const InputDecoration(labelText: 'Business type')),
                 const SizedBox(height: 12),
                 TextFormField(controller: _description, minLines: 3, maxLines: 6, decoration: const InputDecoration(labelText: 'Business description')),
+                const SizedBox(height: 22),
+                Text('Search visibility', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                TextFormField(controller: _keywords, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Search keywords', hintText: 'Separate keywords with commas')),
+                const SizedBox(height: 12),
+                TextFormField(controller: _hashtags, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Hashtags', hintText: '#manufacturer, #supplier')),
                 const SizedBox(height: 22),
                 Text('Contact details', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 12),
