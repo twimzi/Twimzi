@@ -33,6 +33,8 @@ class _ServiceListPageState extends State<ServiceListPage> {
   @override
   void initState() {
     super.initState();
+    _query = widget.initialQuery.trim();
+    _searchController.text = _query;
     _future = _load();
   }
 
