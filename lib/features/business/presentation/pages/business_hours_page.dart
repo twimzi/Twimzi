@@ -56,10 +56,6 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
         _branchId = _branches.first['id'].toString();
       }
       await _loadSelectedBranchHours();
-          .select('day_of_week,opening_time,closing_time,is_closed,is_24_hours')
-          .eq('branch_id', _branchId!)
-          .isFilter('deleted_at', null)
-          .order('day_of_week');
     } catch (error) {
       _branchId = null;
       _error = error.toString();
