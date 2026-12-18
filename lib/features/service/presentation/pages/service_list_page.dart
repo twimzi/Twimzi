@@ -6,7 +6,9 @@ import '../../../favorites/domain/entities/favorite.dart';
 import '../../../favorites/presentation/widgets/favorite_toggle_button.dart';
 
 class ServiceListPage extends StatefulWidget {
-  const ServiceListPage({super.key});
+  const ServiceListPage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   State<ServiceListPage> createState() => _ServiceListPageState();
