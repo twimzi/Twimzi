@@ -47,6 +47,8 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
   bool _saving = false;
   String? _error;
   String? _success;
+  List<Map<String, dynamic>> _availableCategories = [];
+  Set<String> _selectedCategoryIds = {};
 
   @override
   void initState() {
@@ -118,6 +120,24 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
       _postalCode.text = branch?['postal_code']?.toString() ?? '';
       _latitude = (branch?['latitude'] as num?)?.toDouble();
       _longitude = (branch?['longitude'] as num?)?.toDouble();
+
+      final categories = await _client
+          .from('categories')
+          .select('id,category_name')
+          .eq('is_active', true)
+          .isFilter('deleted_at', null)
+          .order('sort_order');
+      final selectedCategories = await _client
+          .from('business_categories')
+          .select('category_id')
+          .eq('business_id', widget.businessId)
+          .eq('is_active', true)
+          .isFilter('deleted_at', null);
+      _availableCategories = (categories as List)
+          .cast<Map<String, dynamic>>();
+      _selectedCategoryIds = (selectedCategories as List)
+          .map((row) => row['category_id'].toString())
+          .toSet();
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -222,6 +242,21 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
         'updated_by': user.id,
       }).eq('id', widget.businessId).eq('owner_profile_id', user.id);
 
+      await _client.from('business_categories')
+          .delete()
+          .eq('business_id', widget.businessId);
+      if (_selectedCategoryIds.isNotEmpty) {
+        await _client.from('business_categories').insert(
+          _selectedCategoryIds.toList().asMap().entries.map((entry) => {
+            'business_id': widget.businessId,
+            'category_id': entry.value,
+            'is_primary': entry.key == 0,
+            'created_by': user.id,
+            'updated_by': user.id,
+          }).toList(),
+        );
+      }
+
       final branchPayload = {
         'address_line_1': _address.text.trim(),
         'city': _city.text.trim(),
@@ -296,6 +331,35 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
                 TextFormField(controller: _keywords, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Search keywords', hintText: 'Separate keywords with commas')),
                 const SizedBox(height: 12),
                 TextFormField(controller: _hashtags, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Hashtags', hintText: '#manufacturer, #supplier')),
+                const SizedBox(height: 22),
+                Text('Business categories', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text('Select the categories that best describe your business. These are used in Discover and category pages.',
+                  style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                if (_availableCategories.isEmpty)
+                  const Text('No active categories are available right now.')
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _availableCategories.map((category) {
+                      final id = category['id'].toString();
+                      final name = category['category_name']?.toString() ?? 'Category';
+                      final selected = _selectedCategoryIds.contains(id);
+                      return FilterChip(
+                        label: Text(name),
+                        selected: selected,
+                        onSelected: (value) => setState(() {
+                          if (value) {
+                            _selectedCategoryIds.add(id);
+                          } else {
+                            _selectedCategoryIds.remove(id);
+                          }
+                        }),
+                      );
+                    }).toList(),
+                  ),
                 const SizedBox(height: 22),
                 Text('Contact details', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 12),
