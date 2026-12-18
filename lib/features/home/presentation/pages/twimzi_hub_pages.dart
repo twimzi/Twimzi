@@ -3,9 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/push_notification_service.dart';
 
+import '../../../business/presentation/pages/business_detail_page.dart';
 import '../../../business/presentation/providers/business_provider.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../offers/presentation/pages/offers_page.dart';
+import '../../../product/presentation/pages/product_details_page.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../service/presentation/pages/my_bookings_page.dart';
+import '../../../service/presentation/pages/service_list_page.dart';
 
 final _hubNewsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client.from('business_news')
@@ -397,8 +406,69 @@ class _EditorialDetailPage extends StatelessWidget {
         Text(_hubDate(item['published_at']), style: Theme.of(context).textTheme.labelSmall),
         const SizedBox(height: 16),
         SelectableText((item['content'] ?? item[summaryKey] ?? '').toString()),
-        if ((item['source_url'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () {}, icon: const Icon(Icons.open_in_new), label: const Text('Source link')),
+        if ((item['source_url'] ?? '').toString().isNotEmpty)
+          TextButton.icon(
+            onPressed: () async {
+              final uri = Uri.tryParse(item['source_url'].toString());
+              if (uri == null || !uri.hasScheme ||
+                  (uri.scheme != 'https' && uri.scheme != 'http')) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('This source link is invalid.')),
+                );
+                return;
+              }
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            },
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Open source'),
+          ),
       ])),
+    );
+  }
+}
+
+
+Future<void> _openNotificationAction(
+  BuildContext context,
+  Map<String, dynamic> notification,
+) async {
+  final type = (notification['action_type'] ?? '').toString().trim().toLowerCase();
+  final value = (notification['action_value'] ?? '').toString().trim();
+
+  if (value.startsWith('https://') || value.startsWith('http://') ||
+      type == 'url' || type == 'external_url') {
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.hasScheme ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    return;
+  }
+
+  Widget? destination;
+  if (type.contains('business') && value.isNotEmpty) {
+    destination = BusinessDetailPage(businessId: value);
+  } else if (type.contains('product') && value.isNotEmpty) {
+    destination = ProductDetailsPage(productId: value);
+  } else if (type.contains('service')) {
+    destination = ServiceListPage(initialQuery: value);
+  } else if (type.contains('booking')) {
+    destination = const MyBookingsPage();
+  } else if (type.contains('chat') || type.contains('conversation')) {
+    destination = ChatPage(
+      initialConversationId: value.isEmpty ? null : value,
+    );
+  } else if (type.contains('community') || type.contains('post') ||
+      type.contains('story')) {
+    destination = const CommunityPage();
+  } else if (type.contains('offer')) {
+    destination = const OffersPage();
+  } else if (type.contains('profile')) {
+    destination = const ProfilePage();
+  }
+
+  if (destination != null && context.mounted) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => destination!),
     );
   }
 }
@@ -435,8 +505,14 @@ class HubNotificationsPage extends ConsumerWidget {
                   isThreeLine: true,
                   onTap: () async {
                     if (item['read_at'] == null) {
-                      await Supabase.instance.client.rpc('mark_notification_read', params: {'p_notification_id': item['id']});
+                      await Supabase.instance.client.rpc(
+                        'mark_notification_read',
+                        params: {'p_notification_id': item['id']},
+                      );
                       ref.invalidate(_hubNotificationsProvider);
+                    }
+                    if (context.mounted) {
+                      await _openNotificationAction(context, item);
                     }
                   },
                 ),
