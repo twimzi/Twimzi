@@ -413,10 +413,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                         label: Text(name),
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => SearchPage(
-                              initialQuery: name,
-                              initialEntityType: 'business',
-                              initialCategoryId: category['id']?.toString(),
+                            builder: (_) => CategoryBusinessesPage(
+                              categoryId: category['id'].toString(),
+                              categoryName: name,
                             ),
                           ),
                         ),
