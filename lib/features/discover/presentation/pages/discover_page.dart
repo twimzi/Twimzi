@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../search/presentation/pages/search_page.dart';
+import 'category_businesses_page.dart';
 
 final _discoverCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
