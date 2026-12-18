@@ -415,6 +415,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             builder: (_) => SearchPage(
                               initialQuery: name,
                               initialEntityType: 'business',
+                              initialCategoryId: category['id']?.toString(),
                             ),
                           ),
                         ),
