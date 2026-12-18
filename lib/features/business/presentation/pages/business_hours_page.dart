@@ -20,6 +20,7 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
   bool _loading = true;
   bool _saving = false;
   String? _branchId;
+  List<Map<String, dynamic>> _branches = [];
   String? _error;
   late List<_DayHours> _hours;
 
@@ -40,19 +41,46 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
     try {
       final user = _client.auth.currentUser;
       if (user == null) throw const AuthException('Sign in to manage business hours.');
-      final branch = await _client.from('business_branches')
-          .select('id')
+      final branches = await _client.from('business_branches')
+          .select('id,branch_name,city,is_head_office')
           .eq('business_id', widget.businessId)
-          .eq('is_head_office', true)
           .isFilter('deleted_at', null)
-          .maybeSingle();
-      if (branch == null) throw const PostgrestException(message: 'Add a head-office location before setting business hours.');
-      _branchId = branch['id'].toString();
+          .eq('is_active', true)
+          .order('is_head_office', ascending: false)
+          .order('branch_name');
+      _branches = (branches as List).cast<Map<String, dynamic>>();
+      if (_branches.isEmpty) {
+        throw const PostgrestException(message: 'Add a business location before setting opening hours.');
+      }
+      if (_branchId == null || !_branches.any((branch) => branch['id'].toString() == _branchId)) {
+        _branchId = _branches.first['id'].toString();
+      }
+      await _loadSelectedBranchHours();
+          .select('day_of_week,opening_time,closing_time,is_closed,is_24_hours')
+          .eq('branch_id', _branchId!)
+          .isFilter('deleted_at', null)
+          .order('day_of_week');
+    } catch (error) {
+      _branchId = null;
+      _error = error.toString();
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadSelectedBranchHours() async {
+      if (_branchId == null) return;
       final rows = await _client.from('business_hours')
           .select('day_of_week,opening_time,closing_time,is_closed,is_24_hours')
           .eq('branch_id', _branchId!)
           .isFilter('deleted_at', null)
           .order('day_of_week');
+      _hours = List.generate(7, (day) => _DayHours(
+        day: day,
+        opening: const TimeOfDay(hour: 9, minute: 0),
+        closing: const TimeOfDay(hour: 18, minute: 0),
+        isClosed: day == 0,
+      ));
       for (final row in (rows as List).cast<Map<String, dynamic>>()) {
         final databaseDay = (row['day_of_week'] as num).toInt();
         if (databaseDay < 1 || databaseDay > 7) continue;
@@ -65,8 +93,14 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
           is24Hours: row['is_24_hours'] == true,
         );
       }
+  }
+
+  Future<void> _selectBranch(String? id) async {
+    if (id == null || id == _branchId || _saving) return;
+    setState(() { _loading = true; _error = null; _branchId = id; });
+    try {
+      await _loadSelectedBranchHours();
     } catch (error) {
-      _branchId = null;
       _error = error.toString();
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -164,6 +198,27 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
                 children: [
                   Text('Set the opening hours customers will see on your public profile.',
                     style: Theme.of(context).textTheme.bodyMedium),
+                  if (_branches.length > 1) ...[
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: _branchId,
+                      decoration: const InputDecoration(
+                        labelText: 'Business location',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _branches.map((branch) {
+                        final id = branch['id'].toString();
+                        final name = branch['branch_name']?.toString() ?? 'Branch';
+                        final city = branch['city']?.toString() ?? '';
+                        return DropdownMenuItem(
+                          value: id,
+                          child: Text(city.isEmpty ? name : '$name · $city'),
+                        );
+                      }).toList(),
+                      onChanged: _selectBranch,
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   if (_error != null) Padding(
                     padding: const EdgeInsets.only(bottom: 12),
