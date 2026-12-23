@@ -16,6 +16,7 @@ const MIME_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif",
 };
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -72,6 +73,25 @@ Deno.serve(async (req: Request) => {
       service: "s3",
       region: "auto",
     });
+
+    if (action === "getPublicUrls") {
+      const requested = Array.isArray(body.mediaIds) ? body.mediaIds : [];
+      if (requested.length === 0) return json({ success: true, urls: {} });
+      if (requested.length > 100 || requested.some((id: unknown) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+        return json({ error: "Provide up to 100 valid media IDs." }, 400);
+      }
+      const mediaIds = [...new Set(requested as string[])];
+      const { data: media, error: mediaError } = await supabase
+        .from("media")
+        .select("id, object_path")
+        .in("id", mediaIds)
+        .eq("is_public", true);
+      if (mediaError) throw mediaError;
+      const urls = Object.fromEntries(
+        (media ?? []).map((item) => [item.id, objectUrl(publicBase, item.object_path)]),
+      );
+      return json({ success: true, urls });
+    }
 
     if (action === "upload") {
       const folder = typeof body.folder === "string" ? body.folder.trim() : "";

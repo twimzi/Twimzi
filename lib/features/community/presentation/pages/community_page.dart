@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../business/presentation/providers/business_provider.dart';
+import 'create_story_page.dart';
+import 'story_feed.dart';
 
 final communityPostsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -24,9 +26,21 @@ class CommunityPage extends ConsumerWidget {
     final posts = ref.watch(communityPostsProvider);
     final businesses = ref.watch(businessesProvider);
     final businessNames = businesses.maybeWhen(
-      data: (items) => {for (final business in items) business.id: business.businessName},
+      data: (items) => {
+        for (final business in items) business.id: business.businessName,
+      },
       orElse: () => <String, String>{},
     );
+
+    Future<void> createStory() async {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => const CreateStoryPage(),
+        ),
+      );
+      ref.invalidate(businessStoriesProvider);
+    }
+
     return Scaffold(
       backgroundColor: TwimziColors.background,
       appBar: AppBar(
@@ -34,43 +48,70 @@ class CommunityPage extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Refresh feed',
-            onPressed: () => ref.invalidate(communityPostsProvider),
+            onPressed: () {
+              ref.invalidate(communityPostsProvider);
+              ref.invalidate(businessStoriesProvider);
+            },
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: posts.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => _CommunityState(
-          icon: Icons.cloud_off_outlined,
-          title: 'Community feed unavailable',
-          message: 'Please check your connection and try again.',
-          action: 'Retry',
-          onPressed: () => ref.invalidate(communityPostsProvider),
-        ),
-        data: (items) {
-          if (items.isEmpty) {
-            return const _CommunityState(
-              icon: Icons.forum_outlined,
-              title: 'Your community is getting started',
-              message: 'Business updates and announcements will appear here.',
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(communityPostsProvider),
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) =>
-                  _CommunityPostCard(
-                    post: items[index],
-                    businessName: businessNames[items[index]['business_id']?.toString()] ?? 'Twimzi business',
+      body: Column(
+        children: [
+          StoryStrip(onCreate: createStory),
+          Expanded(
+            child: posts.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => _CommunityState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Community feed unavailable',
+                message: 'Please check your connection and try again.',
+                action: 'Retry',
+                onPressed: () => ref.invalidate(communityPostsProvider),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(communityPostsProvider);
+                      ref.invalidate(businessStoriesProvider);
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 70),
+                        _CommunityState(
+                          icon: Icons.forum_outlined,
+                          title: 'Your community is getting started',
+                          message:
+                              'Business updates and announcements will appear here.',
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(communityPostsProvider);
+                    ref.invalidate(businessStoriesProvider);
+                  },
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) => _CommunityPostCard(
+                      post: items[index],
+                      businessName: businessNames[
+                              items[index]['business_id']?.toString()] ??
+                          'Twimzi business',
+                    ),
                   ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }

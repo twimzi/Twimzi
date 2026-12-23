@@ -10,6 +10,7 @@ import '../../../business/presentation/pages/business_page.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/create_post_page.dart';
+import '../../../community/presentation/pages/create_story_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -104,10 +105,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               _CreateAction(
                 icon: Icons.add_a_photo_outlined,
                 title: 'Stories',
-                subtitle: 'Business stories will be available when story publishing is enabled',
-                onTap: () {
+                subtitle: 'Share a photo that stays visible for 24 hours',
+                onTap: () async {
                   Navigator.pop(sheetContext);
-                  _showMessage('Story publishing is not available in this Flutter build yet.');
+                  await Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => const CreateStoryPage()));
                 },
               ),
               _CreateAction(

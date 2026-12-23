@@ -105,4 +105,35 @@ class SupabaseMediaService implements MediaService {
     }
     return data['publicUrl'] as String?;
   }
+
+  @override
+  Future<Map<String, String>> getPublicUrls({
+    required List<String> mediaIds,
+  }) async {
+    if (mediaIds.isEmpty) return const {};
+    final uniqueIds = mediaIds.toSet().toList(growable: false);
+    if (uniqueIds.length > 100) {
+      throw ArgumentError('A maximum of 100 media URLs can be resolved at once.');
+    }
+    final response = await _client.functions.invoke(
+      'upload-media',
+      body: {
+        'action': 'getPublicUrls',
+        'mediaIds': uniqueIds,
+      },
+    );
+    final data = response.data;
+    if (response.status < 200 || response.status >= 300 || data is! Map) {
+      throw Exception(
+        data is Map
+            ? data['error']?.toString() ?? 'Unable to retrieve public media URLs.'
+            : 'Unable to retrieve public media URLs.',
+      );
+    }
+    final rawUrls = data['urls'];
+    if (rawUrls is! Map) return const {};
+    return rawUrls.map(
+      (key, value) => MapEntry(key.toString(), value.toString()),
+    );
+  }
 }
