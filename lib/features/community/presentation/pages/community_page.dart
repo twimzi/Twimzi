@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../business/presentation/providers/business_provider.dart';
 
 final communityPostsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final response = await Supabase.instance.client
       .from('posts')
-      .select('id,business_id,title,description,type,images,video_url,created_at')
+      .select()
       .eq('is_active', true)
       .order('created_at', ascending: false)
       .limit(50);
@@ -21,6 +22,11 @@ class CommunityPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = ref.watch(communityPostsProvider);
+    final businesses = ref.watch(businessesProvider);
+    final businessNames = businesses.maybeWhen(
+      data: (items) => {for (final business in items) business.id: business.businessName},
+      orElse: () => <String, String>{},
+    );
     return Scaffold(
       backgroundColor: TwimziColors.background,
       appBar: AppBar(
@@ -58,7 +64,10 @@ class CommunityPage extends ConsumerWidget {
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) =>
-                  _CommunityPostCard(post: items[index]),
+                  _CommunityPostCard(
+                    post: items[index],
+                    businessName: businessNames[items[index]['business_id']?.toString()] ?? 'Twimzi business',
+                  ),
             ),
           );
         },
@@ -68,8 +77,9 @@ class CommunityPage extends ConsumerWidget {
 }
 
 class _CommunityPostCard extends StatelessWidget {
-  const _CommunityPostCard({required this.post});
+  const _CommunityPostCard({required this.post, required this.businessName});
   final Map<String, dynamic> post;
+  final String businessName;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +105,7 @@ class _CommunityPostCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Business update',
+                      Text(businessName,
                           style: Theme.of(context).textTheme.titleSmall),
                       Text(
                         createdAt == null
