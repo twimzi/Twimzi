@@ -8,6 +8,8 @@ import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
@@ -91,20 +93,20 @@ class _HomePageState extends ConsumerState<HomePage> {
               const SizedBox(height: 14),
               _CreateAction(
                 icon: Icons.post_add_rounded,
-                title: 'Create a post',
-                subtitle: 'Share an update with your community',
+                title: 'Open community feed',
+                subtitle: 'See updates shared by businesses',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Post creation is not connected to this navigation yet.');
+                  setState(() => _currentIndex = 3);
                 },
               ),
               _CreateAction(
                 icon: Icons.add_a_photo_outlined,
-                title: 'Add a story',
-                subtitle: 'Share a 24-hour business story',
+                title: 'Stories',
+                subtitle: 'Business stories will be available when story publishing is enabled',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _showMessage('Story creation is not connected to this navigation yet.');
+                  _showMessage('Story publishing is not available in this Flutter build yet.');
                 },
               ),
               _CreateAction(
@@ -142,7 +144,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
       1 => const SearchPage(),
-      3 => const ChatPage(),
+      3 => const CommunityPage(),
       4 => const BusinessPage(),
       _ => _homeTab(),
     };
@@ -164,6 +166,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
               ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
+              ListTile(leading: const Icon(Icons.bookmark_border_rounded), title: const Text('Saved'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesPage())); }),
             ],
           ),
         ),
