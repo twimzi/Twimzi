@@ -8,7 +8,7 @@ import '../../../business/presentation/providers/business_provider.dart';
 import '../../../posts/data/datasources/posts_remote_datasource.dart';
 import '../../../posts/data/models/post_model.dart';
 import '../../../posts/domain/entities/post.dart';
-import '../../../home/presentation/pages/home_page.dart';
+import 'community_page.dart';
 
 class CreatePostPage extends ConsumerStatefulWidget {
   const CreatePostPage({super.key});
