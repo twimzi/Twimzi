@@ -9,6 +9,7 @@ import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
+import '../../../community/presentation/pages/create_post_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -93,11 +94,11 @@ class _HomePageState extends ConsumerState<HomePage> {
               const SizedBox(height: 14),
               _CreateAction(
                 icon: Icons.post_add_rounded,
-                title: 'Open community feed',
-                subtitle: 'See updates shared by businesses',
-                onTap: () {
+                title: 'Create a post',
+                subtitle: 'Share an update from one of your businesses',
+                onTap: () async {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 3);
+                  await Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => const CreatePostPage()));
                 },
               ),
               _CreateAction(
