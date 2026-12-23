@@ -15,6 +15,12 @@ abstract class MediaService {
   Future<String?> getUrl({
     required String mediaId,
   });
+
+  /// Resolves URLs for public media records, including media uploaded by
+  /// other businesses. The Edge Function only returns records marked public.
+  Future<Map<String, String>> getPublicUrls({
+    required List<String> mediaIds,
+  });
 }
 
 class MediaUploadResponse {
