@@ -5,6 +5,7 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
+import '../../features/business/presentation/pages/business_dashboard_route_page.dart';
 import '../../features/business/presentation/pages/business_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
 import '../../features/community/presentation/pages/community_page.dart';
@@ -167,6 +168,13 @@ final GoRouter appRouter = GoRouter(
         businessId: state.pathParameters['id']!,
       ),
       routes: [
+        GoRoute(
+          path: 'dashboard',
+          name: 'businessDashboard',
+          builder: (context, state) => BusinessDashboardRoutePage(
+            businessId: state.pathParameters['id']!,
+          ),
+        ),
         GoRoute(
           path: 'products',
           name: 'businessProducts',
