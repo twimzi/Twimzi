@@ -52,7 +52,6 @@ class _MyPostsPageState extends ConsumerState<MyPostsPage> {
     try {
       await Supabase.instance.client.from('posts').delete().eq('id', id);
       ref.invalidate(myPostsProvider);
-      ref.invalidate(myPostsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Post deleted.')));
       }
