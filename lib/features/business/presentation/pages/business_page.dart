@@ -114,12 +114,16 @@ class BusinessPage extends ConsumerWidget {
                         switch (action) {
                           case 'dashboard':
                             context.push('/business/${business.id}/dashboard');
+                            break;
                           case 'products':
                             context.push('/business/${business.id}/products');
+                            break;
                           case 'services':
                             context.push('/my-services');
+                            break;
                           case 'profile':
                             context.push('/business/${business.id}');
+                            break;
                         }
                       },
                       itemBuilder: (context) => const [
