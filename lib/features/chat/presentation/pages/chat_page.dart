@@ -21,7 +21,7 @@ final chatInboxProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>
   final ids = participantRows.map((row) => row['conversation_id'] as String).toList();
   final conversations = await client
       .from('conversations')
-      .select('id,title,is_group,business_id,customer_profile_id,created_at,last_message_at,last_message_id,last_sender_profile_id,conversation_status')
+      .select('id,title,is_group,business_id,customer_profile_id,created_by,created_at,last_message_at,last_message_id,last_sender_profile_id,conversation_status')
       .inFilter('id', ids)
       .isFilter('deleted_at', null)
       .order('last_message_at', ascending: false, nullsFirst: false);
