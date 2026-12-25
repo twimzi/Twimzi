@@ -7,13 +7,14 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
-import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/create_post_page.dart';
 import '../../../community/presentation/pages/create_story_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
+import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../product/presentation/pages/products_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
 
 final _homeCategoriesProvider =
@@ -136,12 +137,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
@@ -167,6 +162,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
               ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
+              ListTile(leading: const Icon(Icons.inventory_2_outlined), title: const Text('Explore products'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProductsPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
               ListTile(leading: const Icon(Icons.bookmark_border_rounded), title: const Text('Saved'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesPage())); }),
             ],
@@ -222,8 +218,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
-            onNotifications: () => _showMessage(
-              'Your notifications will appear here when notification support is connected.',
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationsPage(),
+              ),
             ),
             onProfile: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -264,7 +262,15 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 18),
           _QuickShortcuts(
             onTap: (item) {
-              if (item == 'Offers') {
+              if (item == 'Products') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ProductsPage(),
+                ));
+              } else if (item == 'Saved') {
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const FavoritesPage(),
+                ));
+              } else if (item == 'Offers') {
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const OffersPage(),
                 ));
