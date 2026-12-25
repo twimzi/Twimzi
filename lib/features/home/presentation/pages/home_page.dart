@@ -13,6 +13,7 @@ import '../../../community/presentation/pages/create_post_page.dart';
 import '../../../community/presentation/pages/create_story_page.dart';
 import '../../../favorites/presentation/pages/favorites_page.dart';
 import '../../../offers/presentation/pages/offers_page.dart';
+import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
 import '../../../search/presentation/pages/search_page.dart';
@@ -224,8 +225,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           _HomeHeader(
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onCreate: _showCreateSheet,
-            onNotifications: () => _showMessage(
-              'Your notifications will appear here when notification support is connected.',
+            onNotifications: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationsPage(),
+              ),
             ),
             onProfile: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
