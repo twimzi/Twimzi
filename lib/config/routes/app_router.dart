@@ -5,13 +5,26 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
+import '../../features/business/presentation/pages/business_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
+import '../../features/community/presentation/pages/community_page.dart';
+import '../../features/community/presentation/pages/create_post_page.dart';
+import '../../features/community/presentation/pages/create_story_page.dart';
+import '../../features/favorites/presentation/pages/favorites_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/notifications/presentation/pages/notifications_page.dart';
+import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
+import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/pages/products_page.dart';
+import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/service/presentation/pages/create_service_page.dart';
+import '../../features/service/presentation/pages/service_list_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 
 class AppRoutes {
   AppRoutes._();
+
   static const String splash = '/';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
@@ -20,30 +33,134 @@ class AppRoutes {
   static const String emailVerification = '/email-verification';
   static const String home = '/home';
   static const String businessRegistration = '/business/register';
+  static const String businesses = '/businesses';
+  static const String community = '/community';
+  static const String createPost = '/community/create-post';
+  static const String createStory = '/community/create-story';
+  static const String notifications = '/notifications';
+  static const String profile = '/profile';
+  static const String saved = '/saved';
+  static const String products = '/products';
+  static const String services = '/my-services';
+  static const String offers = '/offers';
 }
 
 final GoRouter appRouter = GoRouter(
   debugLogDiagnostics: true,
   initialLocation: AppRoutes.splash,
   routes: [
-    GoRoute(path: AppRoutes.splash, name: 'splash',
-      builder: (context, state) => const SplashPage()),
-    GoRoute(path: AppRoutes.onboarding, name: 'onboarding',
-      builder: (context, state) => const OnboardingPage()),
-    GoRoute(path: AppRoutes.login, name: 'login',
-      builder: (context, state) => const LoginPage()),
-    GoRoute(path: AppRoutes.register, name: 'register',
-      builder: (context, state) => const RegisterPage()),
-    GoRoute(path: AppRoutes.forgotPassword, name: 'forgotPassword',
-      builder: (context, state) => const ForgotPasswordPage()),
-    GoRoute(path: AppRoutes.emailVerification, name: 'emailVerification',
-      builder: (context, state) => const EmailVerificationPage()),
-    GoRoute(path: AppRoutes.home, name: 'home',
-      builder: (context, state) => const HomePage()),
-    GoRoute(path: AppRoutes.businessRegistration, name: 'businessRegistration',
-      builder: (context, state) => const BusinessRegistrationPage()),
-    GoRoute(path: '/business/:id', name: 'businessDetail',
+    GoRoute(
+      path: AppRoutes.splash,
+      name: 'splash',
+      builder: (context, state) => const SplashPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.onboarding,
+      name: 'onboarding',
+      builder: (context, state) => const OnboardingPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.login,
+      name: 'login',
+      builder: (context, state) => const LoginPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.register,
+      name: 'register',
+      builder: (context, state) => const RegisterPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.forgotPassword,
+      name: 'forgotPassword',
+      builder: (context, state) => const ForgotPasswordPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.emailVerification,
+      name: 'emailVerification',
+      builder: (context, state) => const EmailVerificationPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.home,
+      name: 'home',
+      builder: (context, state) => const HomePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.businessRegistration,
+      name: 'businessRegistration',
+      builder: (context, state) => const BusinessRegistrationPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.businesses,
+      name: 'businesses',
+      builder: (context, state) => const BusinessPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.community,
+      name: 'community',
+      builder: (context, state) => const CommunityPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.createPost,
+      name: 'createPost',
+      builder: (context, state) => const CreatePostPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.createStory,
+      name: 'createStory',
+      builder: (context, state) => const CreateStoryPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.notifications,
+      name: 'notifications',
+      builder: (context, state) => const NotificationsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.profile,
+      name: 'profile',
+      builder: (context, state) => const ProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.saved,
+      name: 'saved',
+      builder: (context, state) => const FavoritesPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.products,
+      name: 'products',
+      builder: (context, state) => const ProductsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.services,
+      name: 'myServices',
+      builder: (context, state) => const ServiceListPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.offers,
+      name: 'offers',
+      builder: (context, state) => const OffersPage(),
+    ),
+    GoRoute(
+      path: '/business/:id',
+      name: 'businessDetail',
       builder: (context, state) => BusinessDetailPage(
-        businessId: state.pathParameters['id']!)),
+        businessId: state.pathParameters['id']!,
+      ),
+      routes: [
+        GoRoute(
+          path: 'products',
+          name: 'businessProducts',
+          builder: (context, state) => ProductListPage(
+            businessId: state.pathParameters['id']!,
+          ),
+        ),
+        GoRoute(
+          path: 'services/create',
+          name: 'createService',
+          builder: (context, state) => CreateServicePage(
+            businessId: state.pathParameters['id']!,
+          ),
+        ),
+      ],
+    ),
   ],
 );
