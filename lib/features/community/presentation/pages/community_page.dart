@@ -10,22 +10,17 @@ import 'story_feed.dart';
 final communityPostsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final response = await Supabase.instance.client
-      .from('business_posts')
-      .select(
-        'id,business_id,post_type,title,short_description,description,'
-        'created_at,like_count,comment_count,share_count,is_featured',
-      )
+      .from('posts')
+      .select('id,business_id,title,description,type,images,video_url,is_active,created_at,updated_at')
       .eq('is_active', true)
-      .isFilter('deleted_at', null)
-      .order('is_pinned', ascending: false)
       .order('created_at', ascending: false)
       .limit(50);
   return (response as List).map((row) {
     final post = Map<String, dynamic>.from(row as Map);
-    post['type'] = post['post_type'] ?? 'update';
-    post['description'] = post['description'] ?? post['short_description'] ?? '';
+    post['type'] = post['type'] ?? 'update';
+    post['description'] = post['description'] ?? '';
     return post;
-  }).toList();
+  }).toList(growable: false);
 });
 
 class CommunityPage extends ConsumerWidget {
