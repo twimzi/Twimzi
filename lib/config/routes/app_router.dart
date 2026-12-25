@@ -18,6 +18,9 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/profile/presentation/pages/change_password_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/support/presentation/pages/help_support_page.dart';
 import '../../features/service/presentation/pages/create_service_page.dart';
 import '../../features/service/presentation/pages/service_list_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
@@ -43,6 +46,9 @@ class AppRoutes {
   static const String products = '/products';
   static const String services = '/my-services';
   static const String offers = '/offers';
+  static const String settings = '/settings';
+  static const String helpSupport = '/help-support';
+  static const String changePassword = '/change-password';
 }
 
 final GoRouter appRouter = GoRouter(
@@ -133,6 +139,21 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.services,
       name: 'myServices',
       builder: (context, state) => const ServiceListPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.settings,
+      name: 'settings',
+      builder: (context, state) => const SettingsPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.helpSupport,
+      name: 'helpSupport',
+      builder: (context, state) => const HelpSupportPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.changePassword,
+      name: 'changePassword',
+      builder: (context, state) => const ChangePasswordPage(),
     ),
     GoRoute(
       path: AppRoutes.offers,
