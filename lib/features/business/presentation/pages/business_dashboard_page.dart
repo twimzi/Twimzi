@@ -11,7 +11,7 @@ final _businessDashboardStatsProvider =
   final client = Supabase.instance.client;
   final userId = client.auth.currentUser?.id;
   if (userId == null) {
-    throw const AuthException('Please sign in to view your business dashboard.');
+    throw AuthException('Please sign in to view your business dashboard.');
   }
 
   final businessRows = await client
