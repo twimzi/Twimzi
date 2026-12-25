@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../business/data/models/business_model.dart';
 import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
-import '../../../chat/presentation/pages/chat_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/create_post_page.dart';
 import '../../../community/presentation/pages/create_story_page.dart';
@@ -135,12 +134,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ),
-    );
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
     );
   }
 
