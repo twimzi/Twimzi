@@ -20,6 +20,7 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/change_password_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/support/presentation/pages/help_support_page.dart';
@@ -45,6 +46,7 @@ class AppRoutes {
   static const String myPosts = '/my-posts';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
+  static const String editProfile = '/edit-profile';
   static const String saved = '/saved';
   static const String products = '/products';
   static const String services = '/my-services';
@@ -132,6 +134,11 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.profile,
       name: 'profile',
       builder: (context, state) => const ProfilePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.editProfile,
+      name: 'editProfile',
+      builder: (context, state) => const EditProfilePage(),
     ),
     GoRoute(
       path: AppRoutes.saved,
