@@ -10,6 +10,7 @@ import '../../features/business/presentation/pages/business_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
 import '../../features/community/presentation/pages/community_page.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
+import '../../features/community/presentation/pages/my_posts_page.dart';
 import '../../features/community/presentation/pages/create_story_page.dart';
 import '../../features/favorites/presentation/pages/favorites_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -41,6 +42,7 @@ class AppRoutes {
   static const String community = '/community';
   static const String createPost = '/community/create-post';
   static const String createStory = '/community/create-story';
+  static const String myPosts = '/my-posts';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String saved = '/saved';
@@ -110,6 +112,11 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.createPost,
       name: 'createPost',
       builder: (context, state) => const CreatePostPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.myPosts,
+      name: 'myPosts',
+      builder: (context, state) => const MyPostsPage(),
     ),
     GoRoute(
       path: AppRoutes.createStory,
