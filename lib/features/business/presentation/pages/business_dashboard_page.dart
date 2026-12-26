@@ -84,9 +84,7 @@ class BusinessDashboardPage extends ConsumerWidget {
               BusinessHeader(
                 business: business,
                 showCompletion: true,
-                onEdit: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Business profile editing is available from your business profile.')),
-                ),
+                onEdit: () => Navigator.of(context).pushNamed('/business/${business.id}/edit'),
               ),
               const SizedBox(height: 20),
               Text('Your business at a glance',
