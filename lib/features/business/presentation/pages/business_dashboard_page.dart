@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -84,7 +85,7 @@ class BusinessDashboardPage extends ConsumerWidget {
               BusinessHeader(
                 business: business,
                 showCompletion: true,
-                onEdit: () => Navigator.of(context).pushNamed('/business/${business.id}/edit'),
+                onEdit: () => context.push('/business/${business.id}/edit'),
               ),
               const SizedBox(height: 20),
               Text('Your business at a glance',
