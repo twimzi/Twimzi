@@ -21,21 +21,22 @@ final chatInboxProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>
   final ids = participantRows.map((row) => row['conversation_id'] as String).toList();
   final conversations = await client
       .from('conversations')
-      .select('id,title,is_group,business_id,customer_profile_id,created_by,created_at,last_message_at,last_message_id,last_sender_profile_id,conversation_status')
+      .select('id,title,is_group,business_id,customer_profile_id,created_by,created_at,last_message_at,last_sender_profile_id,conversation_status')
       .inFilter('id', ids)
       .isFilter('deleted_at', null)
       .order('last_message_at', ascending: false, nullsFirst: false);
 
   final results = <Map<String, dynamic>>[];
   for (final conversation in conversations) {
-    final lastMessageId = conversation['last_message_id'] as String?;
     Map<String, dynamic>? lastMessage;
-    if (lastMessageId != null) {
-      final rows = await client.from('messages')
-          .select('message,message_type,created_at,sender_profile_id')
-          .eq('id', lastMessageId).limit(1);
-      if (rows.isNotEmpty) lastMessage = rows.first;
-    }
+    final rows = await client.from('messages')
+        .select('message,message_type,created_at,sender_profile_id')
+        .eq('conversation_id', conversation['id'])
+        .eq('deleted_for_everyone', false)
+        .isFilter('deleted_at', null)
+        .order('created_at', ascending: false)
+        .limit(1);
+    if (rows.isNotEmpty) lastMessage = rows.first;
 
     var title = (conversation['title'] as String?)?.trim() ?? '';
     if (title.isEmpty && conversation['business_id'] != null) {
@@ -179,11 +180,6 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
         'message': text,
         'status': 'sent',
       });
-      await client.from('conversations').update({
-        'last_sender_profile_id': userId,
-        'last_message_at': DateTime.now().toUtc().toIso8601String(),
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', widget.conversationId);
       _controller.clear();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
