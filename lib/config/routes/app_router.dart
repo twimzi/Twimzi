@@ -7,6 +7,7 @@ import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
 import '../../features/business/presentation/pages/business_dashboard_route_page.dart';
 import '../../features/business/presentation/pages/business_page.dart';
+import '../../features/business/presentation/pages/business_profile_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
 import '../../features/community/presentation/pages/community_page.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
@@ -189,6 +190,11 @@ final GoRouter appRouter = GoRouter(
         businessId: state.pathParameters['id']!,
       ),
       routes: [
+        GoRoute(
+          path: 'edit',
+          name: 'editBusiness',
+          builder: (context, state) => BusinessProfilePage(businessId: state.pathParameters['id']!),
+        ),
         GoRoute(
           path: 'dashboard',
           name: 'businessDashboard',
