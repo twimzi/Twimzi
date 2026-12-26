@@ -88,7 +88,7 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
       appBar: AppBar(title: const Text('Edit Business Profile')),
       body: business.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Business details could not be loaded.')),
+        error: (_, _) => const Center(child: Text('Business details could not be loaded.')),
         data: (b) {
           _load(b.toJson());
           return Form(
