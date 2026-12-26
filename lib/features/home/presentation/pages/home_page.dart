@@ -165,6 +165,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ListTile(leading: const Icon(Icons.inventory_2_outlined), title: const Text('Explore products'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProductsPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
               ListTile(leading: const Icon(Icons.bookmark_border_rounded), title: const Text('Saved'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesPage())); }),
+              ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); context.push('/messages'); }),
               ListTile(leading: const Icon(Icons.notifications_none_rounded), title: const Text('Notifications'), onTap: () { Navigator.pop(context); context.push('/notifications'); }),
               ListTile(leading: const Icon(Icons.article_outlined), title: const Text('My Posts'), onTap: () { Navigator.pop(context); context.push('/my-posts'); }),
               ListTile(leading: const Icon(Icons.handyman_outlined), title: const Text('My Services'), onTap: () { Navigator.pop(context); context.push('/my-services'); }),
