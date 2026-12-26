@@ -108,7 +108,47 @@ class BusinessPage extends ConsumerWidget {
                       business.businessType,
                       if ((business.handle ?? '').isNotEmpty) '@${business.handle}',
                     ].join(' • ')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: 'Manage business',
+                      onSelected: (action) {
+                        switch (action) {
+                          case 'dashboard':
+                            context.push('/business/${business.id}/dashboard');
+                            break;
+                          case 'products':
+                            context.push('/business/${business.id}/products');
+                            break;
+                          case 'services':
+                            context.push('/my-services');
+                            break;
+                          case 'profile':
+                            context.push('/business/${business.id}');
+                            break;
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(value: 'dashboard', child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.dashboard_outlined),
+                          title: Text('Dashboard'),
+                        )),
+                        PopupMenuItem(value: 'products', child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.inventory_2_outlined),
+                          title: Text('Products'),
+                        )),
+                        PopupMenuItem(value: 'services', child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.handyman_outlined),
+                          title: Text('My Services'),
+                        )),
+                        PopupMenuItem(value: 'profile', child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.storefront_outlined),
+                          title: Text('Public Profile'),
+                        )),
+                      ],
+                    ),
                     onTap: () => context.push('/business/${business.id}'),
                   ),
                 );

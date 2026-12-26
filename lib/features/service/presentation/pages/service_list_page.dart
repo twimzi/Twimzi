@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../business/presentation/providers/business_provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -24,7 +27,7 @@ final _ownerServicesProvider =
 
   final services = await client
       .from('services')
-      .select('id,business_id,service_name,short_description,description,price,pricing_type,duration_minutes,thumbnail_url,is_active,is_featured,booking_required,home_service_available,created_at')
+      .select('id,business_id,service_name,short_description,description,starting_price,duration_minutes,is_active,is_featured,created_at')
       .inFilter('business_id', businessIds)
       .isFilter('deleted_at', null)
       .order('created_at', ascending: false)
@@ -48,6 +51,58 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
     final services = ref.watch(_ownerServicesProvider);
     return Scaffold(
       backgroundColor: TwimziColors.background,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          try {
+            final businesses = await ref.read(myBusinessesProvider.future);
+            final active = businesses.where((item) => item.isActive && item.deletedAt == null).toList();
+            if (!context.mounted) return;
+            if (active.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Create an active business profile before adding a service.')),
+              );
+              return;
+            }
+            if (active.length == 1) {
+              await context.push('/business/${active.first.id}/services/create');
+            } else {
+              final selected = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                builder: (sheetContext) => SafeArea(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text('Choose a business', style: Theme.of(sheetContext).textTheme.titleLarge),
+                      const SizedBox(height: 8),
+                      ...active.map((business) => ListTile(
+                        leading: const Icon(Icons.storefront_outlined),
+                        title: Text(business.businessName),
+                        onTap: () => Navigator.pop(sheetContext, business.id),
+                      )),
+                    ],
+                  ),
+                ),
+              );
+              if (selected != null && context.mounted) {
+                await context.push('/business/$selected/services/create');
+              }
+            }
+            ref.invalidate(_ownerServicesProvider);
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Could not load your businesses: $error')),
+              );
+            }
+          }
+        },
+        backgroundColor: TwimziColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Add Service'),
+      ),
       appBar: AppBar(
         title: const Text('My services'),
         actions: [
@@ -165,10 +220,9 @@ class _ServiceCard extends StatelessWidget {
     final description = service['short_description']?.toString() ?? '';
     final active = service['is_active'] == true;
     final featured = service['is_featured'] == true;
-    final price = (service['price'] as num?)?.toDouble() ?? 0;
+    final price = (service['starting_price'] as num?)?.toDouble() ?? 0;
     final duration = (service['duration_minutes'] as num?)?.toInt() ?? 0;
-    final pricingType = service['pricing_type']?.toString() ?? 'fixed';
-    final image = service['thumbnail_url']?.toString();
+
 
     return Card(
       elevation: 0,
@@ -195,10 +249,7 @@ class _ServiceCard extends StatelessWidget {
                       color: TwimziColors.primary, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  Text('Pricing: $pricingType • Duration: ${duration > 0 ? '$duration min' : 'Not specified'}'),
-                  const SizedBox(height: 8),
-                  Text('Booking: ${service['booking_required'] == true ? 'Required' : 'Contact business'}'),
-                  Text('Home service: ${service['home_service_available'] == true ? 'Available' : 'Not specified'}'),
+                  Text('Estimated duration: ${duration > 0 ? '$duration min' : 'Not specified'}'),
                 ],
               ),
             ),
@@ -214,10 +265,7 @@ class _ServiceCard extends StatelessWidget {
                   width: 88,
                   height: 88,
                   color: TwimziColors.primary.withValues(alpha: .09),
-                  child: (image ?? '').startsWith('http')
-                      ? Image.network(image!, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.handyman_outlined, color: TwimziColors.primary, size: 34))
-                      : const Icon(Icons.handyman_outlined, color: TwimziColors.primary, size: 34),
+                  child: const Icon(Icons.handyman_outlined, color: TwimziColors.primary, size: 34),
                 ),
               ),
               const SizedBox(width: 14),

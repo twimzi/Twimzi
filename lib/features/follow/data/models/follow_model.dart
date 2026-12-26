@@ -8,23 +8,17 @@ class FollowModel extends Follow {
     required super.createdAt,
   });
 
-  factory FollowModel.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory FollowModel.fromJson(Map<String, dynamic> json) {
     return FollowModel(
       id: json['id']?.toString() ?? '',
-      followerId: json['follower_id']?.toString() ?? '',
+      followerId: json['profile_id']?.toString() ?? '',
       businessId: json['business_id']?.toString() ?? '',
-      createdAt: DateTime.tryParse(
-        json['created_at']?.toString() ?? '',
-      ) ??
-          DateTime.now(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 
-  factory FollowModel.fromEntity(
-      Follow follow,
-      ) {
+  factory FollowModel.fromEntity(Follow follow) {
     return FollowModel(
       id: follow.id,
       followerId: follow.followerId,
@@ -33,12 +27,10 @@ class FollowModel extends Follow {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'follower_id': followerId,
-      'business_id': businessId,
-      'created_at': createdAt.toIso8601String(),
-    };
-  }
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'profile_id': followerId,
+        'business_id': businessId,
+        'created_at': createdAt.toIso8601String(),
+      };
 }
