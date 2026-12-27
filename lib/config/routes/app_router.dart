@@ -66,6 +66,7 @@ class AppRoutes {
   static const String myPosts = '/my-posts';
   static const String notifications = '/notifications';
   static const String messages = '/messages';
+  static const String shareProfile = '/profile';
   static const String profile = '/profile';
   static const String editProfile = '/edit-profile';
   static const String saved = '/saved';
@@ -80,6 +81,8 @@ class AppRoutes {
   static String businessProductsFor(String id) => '/business/$id/products';
   static String businessEditFor(String id) => '/business/$id/edit';
   static String businessDetailFor(String id) => '/business/$id';
+  static String productDetailFor(String id) => '/product/$id';
+  static String messageReturnPath(String path) => '${AppRoutes.login}?from=${Uri.encodeComponent(path)}';
 }
 
 
