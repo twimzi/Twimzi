@@ -1,6 +1,4 @@
 import 'package:go_router/go_router.dart';
-import '../../features/hubs/presentation/pages/hub_pages.dart';
-
 import '../../features/auth/presentation/pages/email_verification_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -35,6 +33,11 @@ class AppRoutes {
   AppRoutes._();
 
   static const String splash = '/';
+  static const String explore = '/explore';
+  static const String b2b = '/b2b';
+  static const String blogNews = '/blog-news';
+  static const String about = '/about';
+  static const String legal = '/legal';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
