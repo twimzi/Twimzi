@@ -573,7 +573,7 @@ class _HomeDiscoverySection extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         if (state.isLoading && recentResults.isEmpty)
-          const _LoadingStrip(height: 116)
+          const DiscoveryLoadingView(label: 'Loading discovery results…')
         else if (state.errorMessage != null && recentResults.isEmpty)
           DiscoveryStateView.error(
             message: 'Discovery results could not be loaded.',
@@ -586,9 +586,18 @@ class _HomeDiscoverySection extends ConsumerWidget {
           )
         else if (recentResults.isEmpty)
           DiscoveryStateView(
-            icon: Icons.explore_outlined,
-            title: 'Search to discover businesses, products and services',
-            message: 'Use the search field above or choose a category to start exploring.',
+            icon: state.hasActiveFilter
+                ? Icons.search_off_rounded
+                : Icons.explore_outlined,
+            title: state.hasActiveFilter
+                ? 'No matching results'
+                : 'Discover on Twimzi',
+            message: state.hasActiveFilter
+                ? 'Try another keyword or clear your filters to see more results.'
+                : 'Use the search field above or choose a category to start exploring.',
+            actionLabel:
+                state.hasActiveFilter ? DiscoveryLabels.clearFilters : null,
+            onAction: state.hasActiveFilter ? notifier.clear : null,
           )
         else
           ...recentResults.map(

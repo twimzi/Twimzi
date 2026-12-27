@@ -13,7 +13,6 @@ import '../../../search/presentation/widgets/search_bar_widget.dart';
 import '../../../search/presentation/widgets/discovery_category_chips.dart';
 import '../../../search/presentation/widgets/discovery_result_card.dart';
 import '../../../search/presentation/widgets/discovery_state_view.dart';
-import '../../../search/presentation/widgets/search_loading_widget.dart';
 
 class ExploreHubPage extends StatelessWidget {
   const ExploreHubPage({super.key});
@@ -31,6 +30,28 @@ class _ExploreDiscoveryPage extends ConsumerStatefulWidget {
 }
 
 class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController()..addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      ref.read(searchProvider.notifier).loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   String _selectedCategoryId(
     SearchState state,
     List<DiscoveryCategory> categories,
@@ -81,7 +102,11 @@ class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
             },
           ),
           Expanded(
-            child: _ExploreResults(state: state, notifier: notifier),
+            child: _ExploreResults(
+              state: state,
+              notifier: notifier,
+              scrollController: _scrollController,
+            ),
           ),
         ],
       ),
@@ -90,10 +115,15 @@ class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
 }
 
 class _ExploreResults extends StatelessWidget {
-  const _ExploreResults({required this.state, required this.notifier});
+  const _ExploreResults({
+    required this.state,
+    required this.notifier,
+    required this.scrollController,
+  });
 
   final SearchState state;
   final SearchNotifier notifier;
+  final ScrollController scrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +141,7 @@ class _ExploreResults extends StatelessWidget {
       );
     }
     if (state.isLoading && state.results.isEmpty) {
-      return const SearchLoadingWidget();
+      return const DiscoveryLoadingView();
     }
     if (state.results.isEmpty) {
       return DiscoveryStateView(
@@ -132,11 +162,29 @@ class _ExploreResults extends StatelessWidget {
         immediate: true,
       ),
       child: ListView.separated(
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount: state.results.length,
+        itemCount: state.results.length +
+            (state.isLoadingMore || state.errorMessage != null ? 1 : 0),
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
+          if (index >= state.results.length) {
+            if (state.errorMessage != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: TextButton.icon(
+                  onPressed: notifier.loadMore,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry loading more'),
+                ),
+              );
+            }
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
           final result = state.results[index];
           return DiscoveryResultCard(
             result: result,

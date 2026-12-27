@@ -10,7 +10,6 @@ import '../providers/search_state.dart';
 import '../widgets/discovery_category_chips.dart';
 import '../widgets/discovery_result_card.dart';
 import '../widgets/search_bar_widget.dart';
-import '../widgets/search_loading_widget.dart';
 import '../widgets/discovery_state_view.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
@@ -134,7 +133,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
 
     if (state.isLoading && state.results.isEmpty) {
-      return const SearchLoadingWidget();
+      return const DiscoveryLoadingView();
     }
 
     if (state.results.isEmpty) {

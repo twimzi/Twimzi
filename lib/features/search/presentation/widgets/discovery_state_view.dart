@@ -77,3 +77,29 @@ class DiscoveryStateView extends StatelessWidget {
         ),
       );
 }
+
+class DiscoveryLoadingView extends StatelessWidget {
+  const DiscoveryLoadingView({
+    super.key,
+    this.label = 'Loading discovery results…',
+  });
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: TwimziColors.textSecondary,
+                  ),
+            ),
+          ],
+        ),
+      );
+}
