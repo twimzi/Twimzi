@@ -81,21 +81,9 @@ void main() {
       }
     });
 
-    testWidgets('hub navigation links are connected', (tester) async {
-      final router = GoRouter(
-        initialLocation: AppRoutes.explore,
-        routes: [
-          GoRoute(
-            path: AppRoutes.explore,
-            builder: (_, __) => const ExploreHubPage(),
-          ),
-          GoRoute(
-            path: '/businesses',
-            builder: (_, __) => const Scaffold(body: Text('Business directory destination')),
-          ),
-        ],
-      );
-      await tester.pumpWidget(ProviderScope(
+    testWidgets('Explore business chip selects the shared entity filter',
+        (tester) async {
+      final container = ProviderContainer(
         overrides: [
           searchProvider.overrideWith(
             (ref) => SearchNotifier(const SearchUseCase(_EmptySearchRepository())),
@@ -104,13 +92,19 @@ void main() {
             (ref) async => const <DiscoveryCategory>[],
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+      );
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: TwimziTheme.testTheme(),
+          home: const ExploreHubPage(),
+        ),
       ));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Businesses'));
+      await tester.tap(find.text('Businesses').first);
       await tester.pumpAndSettle();
-      expect(find.text('Business directory destination'), findsOneWidget);
-      router.dispose();
+      expect(container.read(searchProvider).entityType, 'business');
+      container.dispose();
     });
 
     testWidgets('unknown route renders the configured error screen',
