@@ -17,10 +17,10 @@ class DiscoveryStateView extends StatelessWidget {
   const DiscoveryStateView.error({
     super.key,
     required this.message,
-    required this.retryLabel,
-    required this.onRetry,
-    this.clearLabel,
-    this.onClear,
+    required String retryLabel,
+    required VoidCallback onRetry,
+    String? clearLabel,
+    VoidCallback? onClear,
   })  : icon = Icons.cloud_off_rounded,
         title = 'Could not load results',
         actionLabel = retryLabel,
@@ -35,10 +35,6 @@ class DiscoveryStateView extends StatelessWidget {
   final VoidCallback? onAction;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
-  final String? retryLabel;
-  final VoidCallback? onRetry;
-  final String? clearLabel;
-  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -49,13 +45,19 @@ class DiscoveryStateView extends StatelessWidget {
             children: [
               Icon(icon, size: 48, color: TwimziColors.cyan),
               const SizedBox(height: 14),
-              Text(title, textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
-              Text(message, textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: TwimziColors.textSecondary,
-                      )),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: TwimziColors.textSecondary,
+                    ),
+              ),
               if (actionLabel != null) ...[
                 const SizedBox(height: 16),
                 FilledButton(
