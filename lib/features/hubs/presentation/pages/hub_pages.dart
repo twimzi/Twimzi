@@ -31,11 +31,15 @@ class _ExploreDiscoveryPage extends ConsumerStatefulWidget {
 }
 
 class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
-  String _selectedCategoryId(SearchState state) {
-    if (state.entityType != null) return state.entityType!;
-    final query = state.query.trim().toLowerCase();
-    if (query.isNotEmpty) return query;
-    return DiscoveryCategories.all.id;
+  String _selectedCategoryId(
+    SearchState state,
+    List<DiscoveryCategory> categories,
+  ) {
+    return DiscoverySearchPolicy.selectedCategoryId(
+      entityType: state.entityType,
+      query: state.query,
+      categories: categories,
+    );
   }
 
   @override
@@ -55,7 +59,14 @@ class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
             onClear: notifier.clear,
           ),
           DiscoveryCategoryChips(
-            selectedId: _selectedCategoryId(state),
+            selectedId: _selectedCategoryId(
+              state,
+              [
+                ...DiscoveryCategories.entityFilters,
+                ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
+                    const <DiscoveryCategory>[],
+              ],
+            ),
             categories: [
               ...DiscoveryCategories.entityFilters,
               ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
@@ -65,7 +76,7 @@ class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
               if (category.entityType != null) {
                 notifier.setEntityType(category.entityType);
               } else {
-                notifier.search(category.label, immediate: true);
+                notifier.search(category.label, immediate: true, preserveEntityType: false);
               }
             },
           ),

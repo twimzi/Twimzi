@@ -231,6 +231,13 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _homeTab() {
     final offers = ref.watch(_homeOffersProvider);
+    final discoveryState = ref.watch(searchProvider);
+    final liveCategories = ref.watch(discoveryCategoriesProvider).valueOrNull ??
+        const <DiscoveryCategory>[];
+    final categories = [
+      ...DiscoveryCategories.entityFilters,
+      ...liveCategories,
+    ];
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -255,6 +262,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 18),
           SearchBarWidget(
             key: const ValueKey('home-discovery-search'),
+            initialValue: discoveryState.query,
             onChanged: (value) =>
                 ref.read(searchProvider.notifier).search(value),
             onSubmitted: (value) {
@@ -267,12 +275,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             onClear: () => ref.read(searchProvider.notifier).clear(),
           ),
           DiscoveryCategoryChips(
-            selectedId: DiscoveryCategories.all.id,
-            categories: [
-              ...DiscoveryCategories.entityFilters,
-              ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
-                  const <DiscoveryCategory>[],
-            ],
+            selectedId: DiscoverySearchPolicy.selectedCategoryId(
+              entityType: discoveryState.entityType,
+              query: discoveryState.query,
+              categories: categories,
+            ),
+            categories: categories,
             onSelected: (category) {
               if (category.entityType != null) {
                 ref.read(searchProvider.notifier).setEntityType(category.entityType);
@@ -280,6 +288,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ref.read(searchProvider.notifier).search(
                       category.label,
                       immediate: true,
+                      preserveEntityType: false,
                     );
               }
               context.push(AppRoutes.search);

@@ -38,11 +38,15 @@ class SearchNotifier extends StateNotifier<SearchState> {
     String query, {
     String? entityType,
     bool immediate = false,
+    bool preserveEntityType = true,
   }) async {
     _debounce?.cancel();
     final generation = ++_requestGeneration;
     final normalizedQuery = DiscoverySearchPolicy.normalizeQuery(query);
-    final normalizedType = DiscoverySearchPolicy.normalizeCategory(entityType);
+    final activeEntityType =
+        entityType ?? (preserveEntityType ? state.entityType : null);
+    final normalizedType =
+        DiscoverySearchPolicy.normalizeCategory(activeEntityType);
 
     state = state.copyWith(
       query: normalizedQuery,
@@ -102,6 +106,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
       state.query,
       entityType: entityType,
       immediate: true,
+      preserveEntityType: false,
     );
   }
 

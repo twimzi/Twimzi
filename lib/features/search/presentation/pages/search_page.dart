@@ -84,10 +84,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             onClear: _clearAll,
           ),
           DiscoveryCategoryChips(
-            selectedId: state.entityType ??
-                (state.query.trim().isEmpty
-                    ? DiscoveryCategories.all.id
-                    : state.query.trim().toLowerCase()),
+            selectedId: DiscoverySearchPolicy.selectedCategoryId(
+              entityType: state.entityType,
+              query: state.query,
+              categories: [
+                ...DiscoveryCategories.entityFilters,
+                ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
+                    const <DiscoveryCategory>[],
+              ],
+            ),
             categories: [
               ...DiscoveryCategories.entityFilters,
               ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
@@ -97,7 +102,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               if (category.entityType != null) {
                 notifier.setEntityType(category.entityType);
               } else {
-                notifier.search(category.label, immediate: true);
+                notifier.search(
+                  category.label,
+                  immediate: true,
+                  preserveEntityType: false,
+                );
               }
             },
           ),

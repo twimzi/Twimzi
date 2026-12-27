@@ -112,4 +112,20 @@ abstract final class DiscoverySearchPolicy {
     final normalized = normalizeCategory(filter);
     return normalized.isEmpty || normalized == entityType.toLowerCase();
   }
+
+  static String selectedCategoryId({
+    required String? entityType,
+    required String query,
+    required Iterable<DiscoveryCategory> categories,
+  }) {
+    if (entityType != null && entityType.isNotEmpty) return entityType;
+    final normalizedQuery = normalizeQuery(query).toLowerCase();
+    if (normalizedQuery.isEmpty) return DiscoveryCategories.all.id;
+    for (final category in categories) {
+      if (normalizeQuery(category.label).toLowerCase() == normalizedQuery) {
+        return category.id;
+      }
+    }
+    return normalizedQuery;
+  }
 }
