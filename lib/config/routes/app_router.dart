@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+
+import '../../features/hubs/presentation/pages/hub_pages.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
