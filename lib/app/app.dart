@@ -11,11 +11,9 @@ class TwimziApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Twimzi',
       debugShowCheckedModeBanner: false,
-
-      theme: TwimziTheme.lightTheme,
-
-      themeMode: ThemeMode.system,
-
+      theme: TwimziTheme.darkTheme,
+      darkTheme: TwimziTheme.darkTheme,
+      themeMode: ThemeMode.dark,
       routerConfig: appRouter,
     );
   }
