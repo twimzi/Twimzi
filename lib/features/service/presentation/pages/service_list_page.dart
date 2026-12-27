@@ -4,10 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
+import '../providers/owner_service_provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-final _ownerServicesProvider =
+mport 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../business/presentation/providers/business_provider.dart';
+
+import '../../../../core/theme/app_colors.dart';
+
+final ownerServicesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = Supabase.instance.client;
   final userId = client.auth.currentUser?.id;
@@ -48,56 +58,12 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final services = ref.watch(_ownerServicesProvider);
+    final services = ref.watch(ownerServicesProvider);
     return Scaffold(
       backgroundColor: TwimziColors.background,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          try {
-            final businesses = await ref.read(myBusinessesProvider.future);
-            final active = businesses.where((item) => item.isActive && item.deletedAt == null).toList();
-            if (!context.mounted) return;
-            if (active.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Create an active business profile before adding a service.')),
-              );
-              return;
-            }
-            if (active.length == 1) {
-              await context.push('/business/${active.first.id}/services/create');
-            } else {
-              final selected = await showModalBottomSheet<String>(
-                context: context,
-                showDragHandle: true,
-                builder: (sheetContext) => SafeArea(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text('Choose a business', style: Theme.of(sheetContext).textTheme.titleLarge),
-                      const SizedBox(height: 8),
-                      ...active.map((business) => ListTile(
-                        leading: const Icon(Icons.storefront_outlined),
-                        title: Text(business.businessName),
-                        onTap: () => Navigator.pop(sheetContext, business.id),
-                      )),
-                    ],
-                  ),
-                ),
-              );
-              if (selected != null && context.mounted) {
-                await context.push('/business/$selected/services/create');
-              }
-            }
-            ref.invalidate(_ownerServicesProvider);
-          } catch (error) {
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Could not load your businesses: $error')),
-              );
-            }
-          }
-        },
+        onPressed: () => _startCreateService(context, ref),
+        tooltip: 'Add a service to one of your businesses',
         backgroundColor: TwimziColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -108,7 +74,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
         actions: [
           IconButton(
             tooltip: 'Refresh services',
-            onPressed: () => ref.invalidate(_ownerServicesProvider),
+            onPressed: () => ref.invalidate(ownerServicesProvider),
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -159,7 +125,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                     ? error.message
                     : 'Check your connection and try again.',
                 action: 'Retry',
-                onPressed: () => ref.invalidate(_ownerServicesProvider),
+                onPressed: () => ref.invalidate(ownerServicesProvider),
               ),
               data: (items) {
                 final filtered = items.where((item) {
@@ -190,7 +156,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                   );
                 }
                 return RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(_ownerServicesProvider),
+                  onRefresh: () async => ref.invalidate(ownerServicesProvider),
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

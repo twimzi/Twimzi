@@ -18,7 +18,7 @@
 - Add route-guard and five-tab configuration tests.
 
 ## Batch 3 — Discovery parity
-**Status: Implemented on `feat/batch-3-discovery-parity`; PR review and CI pending.**
+**Status: Merged into `main` (merge commit `82f9d53`).**
 
 - Align Home, Explore and Search around one search field, shared category chips, labels and unified search state.
 - Use the existing global `search_all` discovery source and a single result card for business, product and service results.

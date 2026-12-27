@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
+import 'package:twimzi/config/routes/app_router.dart';
+import 'owner_dashboard_page.dart';
 
 class BusinessPage extends ConsumerWidget {
   const BusinessPage({super.key});
@@ -113,16 +115,16 @@ class BusinessPage extends ConsumerWidget {
                       onSelected: (action) {
                         switch (action) {
                           case 'dashboard':
-                            context.push('/business/${business.id}/dashboard');
+                            context.push(AppRoutes.businessDashboardFor(business.id));
                             break;
                           case 'products':
-                            context.push('/business/${business.id}/products');
+                            context.push(AppRoutes.businessProductsFor(business.id));
                             break;
                           case 'services':
-                            context.push('/my-services');
+                            context.push(AppRoutes.services);
                             break;
                           case 'profile':
-                            context.push('/business/${business.id}');
+                            context.push(AppRoutes.businessEditFor(business.id));
                             break;
                         }
                       },
@@ -149,7 +151,7 @@ class BusinessPage extends ConsumerWidget {
                         )),
                       ],
                     ),
-                    onTap: () => context.push('/business/${business.id}'),
+                    onTap: () => context.push(AppRoutes.businessDashboardFor(business.id)),
                   ),
                 );
               },

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../business/data/models/business_identity.dart';
+import '../../../business/data/models/business_identity.dart';\nimport '../../../../config/routes/app_router.dart';
 import 'business_dashboard_page.dart';
 
 final _dashboardBusinessProvider =
