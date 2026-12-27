@@ -7,10 +7,12 @@ import 'business_dashboard_page.dart';
 
 final _dashboardBusinessProvider =
     FutureProvider.family<BusinessIdentity, String>((ref, businessId) async {
-  final row = await Supabase.instance.client
-      .from('businesses')
-      .select()
+  final client = Supabase.instance.client;
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) throw AuthException('Please sign in to view your business dashboard.');
+  final row = await client.from('businesses').select()
       .eq('id', businessId)
+      .eq('owner_profile_id', userId)
       .single();
   final data = Map<String, dynamic>.from(row);
   data['handle'] = data['handle'] ?? data['public_handle'] ?? '';

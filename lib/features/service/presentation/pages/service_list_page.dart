@@ -4,36 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../business/presentation/providers/business_provider.dart';
+import '../providers/owner_service_provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
-
-final _ownerServicesProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final client = Supabase.instance.client;
-  final userId = client.auth.currentUser?.id;
-  if (userId == null) {
-    throw AuthException('Please sign in to manage your services.');
-  }
-
-  final businesses = await client
-      .from('businesses')
-      .select('id')
-      .eq('owner_profile_id', userId)
-      .isFilter('deleted_at', null);
-  final businessIds = businesses
-      .map((row) => row['id'].toString())
-      .toList(growable: false);
-  if (businessIds.isEmpty) return const [];
-
-  final services = await client
-      .from('services')
-      .select('id,business_id,service_name,short_description,description,starting_price,duration_minutes,is_active,is_featured,created_at')
-      .inFilter('business_id', businessIds)
-      .isFilter('deleted_at', null)
-      .order('created_at', ascending: false)
-      .limit(100);
-  return (services as List).cast<Map<String, dynamic>>();
-});
 
 class ServiceListPage extends ConsumerStatefulWidget {
   const ServiceListPage({super.key});
@@ -48,7 +21,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final services = ref.watch(_ownerServicesProvider);
+    final services = ref.watch(ownerServicesProvider);
     return Scaffold(
       backgroundColor: TwimziColors.background,
       floatingActionButton: FloatingActionButton.extended(
@@ -89,7 +62,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                 await context.push('/business/$selected/services/create');
               }
             }
-            ref.invalidate(_ownerServicesProvider);
+            ref.invalidate(ownerServicesProvider);
           } catch (error) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -108,7 +81,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
         actions: [
           IconButton(
             tooltip: 'Refresh services',
-            onPressed: () => ref.invalidate(_ownerServicesProvider),
+            onPressed: () => ref.invalidate(ownerServicesProvider),
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -159,7 +132,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                     ? error.message
                     : 'Check your connection and try again.',
                 action: 'Retry',
-                onPressed: () => ref.invalidate(_ownerServicesProvider),
+                onPressed: () => ref.invalidate(ownerServicesProvider),
               ),
               data: (items) {
                 final filtered = items.where((item) {
@@ -176,10 +149,73 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                 }).toList(growable: false);
 
                 if (items.isEmpty) {
-                  return const _ServicesState(
+                  return _ServicesState(
                     icon: Icons.handyman_outlined,
                     title: 'No services added yet',
                     message: 'Services associated with your business profiles will appear here.',
+                    action: 'Add Service',
+                    onPressed: () async {
+                      try {
+                        final businesses = await ref.read(myBusinessesProvider.future);
+                        final active = businesses
+                            .where((business) =>
+                                business.isActive && business.deletedAt == null)
+                            .toList();
+                        if (!context.mounted) return;
+                        String? selectedBusiness;
+                        if (active.length == 1) {
+                          selectedBusiness = active.first.id;
+                        } else if (active.length > 1) {
+                          selectedBusiness = await showModalBottomSheet<String>(
+                            context: context,
+                            showDragHandle: true,
+                            builder: (sheetContext) => SafeArea(
+                              child: ListView(
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.all(16),
+                                children: [
+                                  const Text('Choose a business'),
+                                  ...active.map((business) => ListTile(
+                                        title: Text(business.businessName),
+                                        onTap: () => Navigator.pop(
+                                          sheetContext,
+                                          business.id,
+                                        ),
+                                      )),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        if (selectedBusiness == null) {
+                          if (active.isEmpty && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Create an active business profile before adding a service.',
+                                ),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        await context.push(
+                          '/business/$selectedBusiness/services/create',
+                        );
+                        ref.invalidate(ownerServicesProvider);
+                      } catch (error) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Could not load your businesses: $error',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
                   );
                 }
                 if (filtered.isEmpty) {
@@ -190,7 +226,7 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                   );
                 }
                 return RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(_ownerServicesProvider),
+                  onRefresh: () async => ref.invalidate(ownerServicesProvider),
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
+import '../../../../config/routes/app_router.dart';
 
 class BusinessPage extends ConsumerWidget {
   const BusinessPage({super.key});
@@ -21,6 +22,11 @@ class BusinessPage extends ConsumerWidget {
       backgroundColor: TwimziColors.background,
       appBar: AppBar(
         title: const Text('My businesses'),
+        leading: IconButton(
+          tooltip: 'Open business dashboard',
+          icon: const Icon(Icons.dashboard_outlined),
+          onPressed: () => context.push(AppRoutes.ownerDashboard),
+        ),
         actions: [
           IconButton(
             tooltip: 'Refresh businesses',
@@ -113,16 +119,16 @@ class BusinessPage extends ConsumerWidget {
                       onSelected: (action) {
                         switch (action) {
                           case 'dashboard':
-                            context.push('/business/${business.id}/dashboard');
+                            context.push(AppRoutes.businessDashboardFor(business.id));
                             break;
                           case 'products':
-                            context.push('/business/${business.id}/products');
+                            context.push(AppRoutes.businessProductsFor(business.id));
                             break;
                           case 'services':
-                            context.push('/my-services');
+                            context.push(AppRoutes.services);
                             break;
                           case 'profile':
-                            context.push('/business/${business.id}');
+                            context.push(AppRoutes.businessDetailFor(business.id));
                             break;
                         }
                       },

@@ -13,6 +13,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
 import '../../features/business/presentation/pages/business_dashboard_route_page.dart';
+import '../../features/business/presentation/pages/owner_dashboard_page.dart';
+import '../../features/business/presentation/pages/owner_products_page.dart';
 import '../../features/business/presentation/pages/business_profile_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
@@ -56,6 +58,8 @@ class AppRoutes {
   static const String businessRegistration = '/business/register';
   static const String search = '/search';
   static const String businesses = '/businesses';
+  static const String ownerDashboard = '/owner';
+  static const String ownerProducts = '/owner/products';
   static const String community = '/community';
   static const String createPost = '/community/create-post';
   static const String createStory = '/community/create-story';
@@ -71,6 +75,11 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String helpSupport = '/help-support';
   static const String changePassword = '/change-password';
+
+  static String businessDashboardFor(String id) => '/business/$id/dashboard';
+  static String businessProductsFor(String id) => '/business/$id/products';
+  static String businessEditFor(String id) => '/business/$id/edit';
+  static String businessDetailFor(String id) => '/business/$id';
 }
 
 
@@ -263,6 +272,16 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.businessRegistration,
       name: 'businessRegistration',
       builder: (context, state) => const BusinessRegistrationPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.ownerDashboard,
+      name: 'ownerDashboard',
+      builder: (context, state) => const OwnerDashboardPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.ownerProducts,
+      name: 'ownerProducts',
+      builder: (context, state) => const OwnerProductsPage(),
     ),
     GoRoute(
       path: AppRoutes.businesses,
