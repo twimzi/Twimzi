@@ -187,7 +187,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); context.push('/messages'); }),
               ListTile(leading: const Icon(Icons.notifications_none_rounded), title: const Text('Notifications'), onTap: () { Navigator.pop(context); context.push('/notifications'); }),
               ListTile(leading: const Icon(Icons.article_outlined), title: const Text('My Posts'), onTap: () { Navigator.pop(context); context.push('/my-posts'); }),
-              ListTile(leading: const Icon(Icons.handyman_outlined), title: const Text('My Services'), onTap: () { Navigator.pop(context); context.push(AppRoutes.services); }),
+              ListTile(leading: const Icon(Icons.handyman_outlined), title: const Text('My Services'), onTap: () { Navigator.pop(context); context.push('/my-services'); }),
               ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), onTap: () { Navigator.pop(context); context.push('/settings'); }),
               ListTile(leading: const Icon(Icons.help_outline_rounded), title: const Text('Help & Support'), onTap: () { Navigator.pop(context); context.push('/help-support'); }),
             ],

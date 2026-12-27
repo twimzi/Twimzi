@@ -29,8 +29,18 @@
 - Add deterministic/offline tests for query policy, filter retention/reset, chips, shared card, route navigation and empty/error/retry actions.
 - No backend, Supabase schema/config/data or Edge Function changes are included.
 
-## Batches 4–6 — Upcoming
-**Status: Not started.** Their detailed scope remains to be scheduled from the approved project roadmap; no implementation is included in Batch 3.
+## Batch 4 — Owner dashboard parity
+**Status: In progress on `feat/batch-4-owner-dashboard-parity`; PR and CI pending.**
+
+- Centralize owner dashboard, owner products, business dashboard, business edit/products and services route paths.
+- Add shared owner landing entry points from Business, Profile and Home.
+- Reuse owned-business, per-business product and owner-service providers; do not add backend calls.
+- Standardize loading, empty, error/retry and refresh states while preserving existing create/edit/delete actions.
+- Leads/enquiries and consolidated analytics are not exposed through the current app repositories; the app must not fabricate metrics.
+- No backend, Supabase project/config/data/schema or Edge Function changes.
+
+## Batches 5–6 — Upcoming
+**Status: Not started.** Scope remains unchanged; no implementation is included in Batch 4.
 
 ## Release verification
 - Run Flutter analysis, all Flutter tests and Android debug APK build for each PR.

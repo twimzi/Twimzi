@@ -4,8 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/business_provider.dart';
-import 'package:twimzi/config/routes/app_router.dart';
-import 'owner_dashboard_page.dart';
+import '../../../../config/routes/app_router.dart';
 
 class BusinessPage extends ConsumerWidget {
   const BusinessPage({super.key});
@@ -23,6 +22,7 @@ class BusinessPage extends ConsumerWidget {
       backgroundColor: TwimziColors.background,
       appBar: AppBar(
         title: const Text('My businesses'),
+        leading: IconButton(tooltip: 'Business dashboard', icon: const Icon(Icons.dashboard_outlined), onPressed: () => context.push(AppRoutes.ownerDashboard)),
         actions: [
           IconButton(
             tooltip: 'Refresh businesses',
@@ -151,7 +151,7 @@ class BusinessPage extends ConsumerWidget {
                         )),
                       ],
                     ),
-                    onTap: () => context.push(AppRoutes.businessDashboardFor(business.id)),
+                    onTap: () => context.push('/business/${business.id}'),
                   ),
                 );
               },

@@ -14,7 +14,7 @@ import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
 import '../../features/business/presentation/pages/business_dashboard_route_page.dart';
 import '../../features/business/presentation/pages/owner_dashboard_page.dart';
-import '../../features/business/presentation/providers/owner_products_provider.dart';
+import '../../features/business/presentation/pages/owner_products_page.dart';
 import '../../features/business/presentation/pages/business_profile_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';

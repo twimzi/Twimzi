@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/profile_provider.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../auth/presentation/providers/auth_provider.dart';\nimport '../../../../config/routes/app_router.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../config/routes/app_router.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -106,6 +107,14 @@ class ProfilePage extends ConsumerWidget {
                   },
                   icon: const Icon(Icons.edit),
                   label: const Text('Edit Profile'),
+                ),
+
+                const SizedBox(height: 12),
+
+                OutlinedButton.icon(
+                  onPressed: () => context.push(AppRoutes.ownerDashboard),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: const Text('Business Dashboard'),
                 ),
 
                 const SizedBox(height: 16),
