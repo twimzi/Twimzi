@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../config/routes/app_router.dart';
+import '../../../../core/constants/app_strings.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -70,6 +73,28 @@ class SettingsPage extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 18),
+          _SettingsSection(title: 'Legal', children: [
+            _SettingsTile(
+              icon: Icons.gavel_outlined,
+              title: AppStrings.text('legal_title'),
+              subtitle: 'Review available policy documents and outstanding approvals',
+              onTap: () => context.push(AppRoutes.legal),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snapshot) {
+              final info = snapshot.data;
+              if (info == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: Text('${AppStrings.text('app_version')}: ${info.version} (${info.buildNumber})'),
+                ),
+              );
+            },
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.logout_rounded, color: Colors.red),
