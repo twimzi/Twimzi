@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,20 +68,76 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String helpSupport = '/help-support';
   static const String changePassword = '/change-password';
-  static const String b2b = '/b2b';
-  static const String blogNews = '/blog-news';
-  static const String about = '/about';
-  static const String legal = '/legal';
 }
 
 
-/// Notifies GoRouter when the Riverpod auth session changes.
+/// Pure route access policy shared by the router and its unit tests.
+class AuthRoutePolicy {
+  AuthRoutePolicy._();
+
+  static AuthStatus statusForSession({
+    required bool hasSession,
+    required bool emailVerified,
+  }) {
+    if (!hasSession) return AuthStatus.unauthenticated;
+    return emailVerified
+        ? AuthStatus.authenticated
+        : AuthStatus.emailVerificationPending;
+  }
+
+  static String? redirect({
+    required AuthStatus status,
+    required String location,
+    required Uri uri,
+  }) {
+    const publicRoutes = <String>{
+      AppRoutes.splash,
+      AppRoutes.onboarding,
+      AppRoutes.login,
+      AppRoutes.register,
+      AppRoutes.forgotPassword,
+      AppRoutes.emailVerification,
+    };
+    final isPublic = publicRoutes.contains(location);
+    final isVerified = status == AuthStatus.authenticated;
+    final verificationPending = status == AuthStatus.emailVerificationPending;
+
+    if (status == AuthStatus.initial || status == AuthStatus.loading) {
+      return null;
+    }
+    if (verificationPending && location != AppRoutes.emailVerification) {
+      return AppRoutes.emailVerification;
+    }
+    if (!isVerified && !isPublic) {
+      return '${AppRoutes.login}?from=${Uri.encodeComponent(uri.toString())}';
+    }
+    if (isVerified &&
+        (location == AppRoutes.login ||
+            location == AppRoutes.register ||
+            location == AppRoutes.onboarding ||
+            location == AppRoutes.emailVerification)) {
+      final from = uri.queryParameters['from'];
+      return from != null && from.startsWith('/') ? from : AppRoutes.home;
+    }
+    return null;
+  }
+}
+
+/// Notifies GoRouter when the Riverpod auth state changes.
 class AuthRouterRefreshNotifier extends ChangeNotifier {
   AuthRouterRefreshNotifier() {
-    authProviderContainer.listen<AuthState>(
-      authProvider.select((state) => state),
+    _subscription = authProviderContainer.listen<AuthState>(
+      authProvider,
       (previous, next) => notifyListeners(),
     );
+  }
+
+  late final ProviderSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.close();
+    super.dispose();
   }
 }
 
@@ -88,40 +145,11 @@ final ProviderContainer authProviderContainer = ProviderContainer();
 
 String? authRouteRedirect(BuildContext context, GoRouterState state) {
   final authState = authProviderContainer.read(authProvider);
-  final location = state.matchedLocation;
-  const publicRoutes = <String>{
-    AppRoutes.splash,
-    AppRoutes.onboarding,
-    AppRoutes.login,
-    AppRoutes.register,
-    AppRoutes.forgotPassword,
-    AppRoutes.emailVerification,
-  };
-  final isPublic = publicRoutes.contains(location);
-  final isVerified = authState.isAuthenticated;
-  final verificationPending =
-      authState.status == AuthStatus.emailVerificationPending;
-
-  if (authState.status == AuthStatus.initial ||
-      authState.status == AuthStatus.loading) {
-    return null;
-  }
-  if (verificationPending && location != AppRoutes.emailVerification) {
-    return AppRoutes.emailVerification;
-  }
-  if (!isVerified && !isPublic) {
-    return '${AppRoutes.login}?from=${Uri.encodeComponent(state.uri.toString())}';
-  }
-  if (isVerified && (location == AppRoutes.login ||
-      location == AppRoutes.register ||
-      location == AppRoutes.onboarding ||
-      location == AppRoutes.emailVerification)) {
-    final from = state.uri.queryParameters['from'];
-    return from != null && from.startsWith('/')
-        ? from
-        : AppRoutes.home;
-  }
-  return null;
+  return AuthRoutePolicy.redirect(
+    status: authState.status,
+    location: state.matchedLocation,
+    uri: state.uri,
+  );
 }
 
 final GoRouter appRouter = GoRouter(
