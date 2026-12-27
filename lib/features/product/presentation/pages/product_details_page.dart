@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/product_provider.dart';
-import '../../../../config/routes/app_router.dart';
 import '../../../../shared/constants/social_share_templates.dart';
 import '../../../../shared/widgets/social_action_row.dart';
 import '../../../../shared/widgets/share_action_button.dart';
