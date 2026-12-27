@@ -181,6 +181,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
               ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business dashboard'), onTap: () { Navigator.pop(context); context.push(AppRoutes.ownerDashboard); }),
+                ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded), title: const Text('Messages'), onTap: () { Navigator.pop(context); context.push(AppRoutes.messages); }),
               ListTile(leading: const Icon(Icons.inventory_2_outlined), title: const Text('Explore products'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProductsPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
               ListTile(leading: const Icon(Icons.bookmark_border_rounded), title: const Text('Saved'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesPage())); }),
