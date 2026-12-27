@@ -78,21 +78,48 @@ class OwnerDashboardPage extends ConsumerWidget {
                       onAction: () => context.go(AppRoutes.businesses),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
                       children: [
-                        Expanded(
+                        SizedBox(
+                          width: (MediaQuery.sizeOf(context).width - 52) / 2,
                           child: _MetricCard(
                             icon: Icons.storefront_outlined,
                             label: 'Businesses',
                             value: items.length.toString(),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
+                        SizedBox(
+                          width: (MediaQuery.sizeOf(context).width - 52) / 2,
                           child: _MetricCard(
                             icon: Icons.verified_outlined,
                             label: 'Active businesses',
                             value: items.where((item) => item.isActive).length.toString(),
+                          ),
+                        ),
+                        SizedBox(
+                          width: (MediaQuery.sizeOf(context).width - 52) / 2,
+                          child: _MetricCard(
+                            icon: Icons.visibility_outlined,
+                            label: 'Profile views',
+                            value: items.fold<int>(0, (total, item) => total + item.totalViews).toString(),
+                          ),
+                        ),
+                        SizedBox(
+                          width: (MediaQuery.sizeOf(context).width - 52) / 2,
+                          child: _MetricCard(
+                            icon: Icons.people_outline_rounded,
+                            label: 'Followers',
+                            value: items.fold<int>(0, (total, item) => total + item.totalFollowers).toString(),
+                          ),
+                        ),
+                        SizedBox(
+                          width: (MediaQuery.sizeOf(context).width - 52) / 2,
+                          child: _MetricCard(
+                            icon: Icons.star_outline_rounded,
+                            label: 'Reviews',
+                            value: items.fold<int>(0, (total, item) => total + item.totalReviews).toString(),
                           ),
                         ),
                       ],
