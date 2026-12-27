@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../business/presentation/pages/business_page.dart';
@@ -17,22 +16,11 @@ import '../../../../config/routes/app_router.dart';
 import '../../../hubs/presentation/pages/hub_pages.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
+import '../../../search/presentation/providers/discovery_categories_provider.dart';
 import '../../../search/presentation/widgets/search_bar_widget.dart';
 import '../../../search/presentation/widgets/discovery_category_chips.dart';
 import '../../../search/presentation/widgets/discovery_result_card.dart';
 import '../../../search/presentation/widgets/discovery_state_view.dart';
-
-final _homeCategoriesProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final response = await Supabase.instance.client
-      .from('categories')
-      .select('id,category_name,icon_name,slug')
-      .eq('is_active', true)
-      .isFilter('deleted_at', null)
-      .order('sort_order')
-      .limit(12);
-  return (response as List).cast<Map<String, dynamic>>();
-});
 
 final _homeOffersProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -104,10 +92,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
 
   Future<void> _refresh() async {
-    ref.invalidate(_homeCategoriesProvider);
+    ref.invalidate(discoveryCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
     await Future.wait([
-      ref.read(_homeCategoriesProvider.future),
+      ref.read(discoveryCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
     ]);
   }
@@ -243,7 +231,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _homeTab() {
-    final categories = ref.watch(_homeCategoriesProvider);
+    final categories = ref.watch(discoveryCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
 
     return RefreshIndicator(
@@ -282,8 +270,20 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           DiscoveryCategoryChips(
             selectedId: DiscoveryCategories.all.id,
+            categories: [
+              ...DiscoveryCategories.entityFilters,
+              ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
+                  const <DiscoveryCategory>[],
+            ],
             onSelected: (category) {
-              ref.read(searchProvider.notifier).setEntityType(category.entityType);
+              if (category.entityType != null) {
+                ref.read(searchProvider.notifier).setEntityType(category.entityType);
+              } else {
+                ref.read(searchProvider.notifier).search(
+                      category.label,
+                      immediate: true,
+                    );
+              }
               context.push(AppRoutes.search);
             },
           ),

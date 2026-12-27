@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../discovery_policy.dart';
 import '../providers/search_provider.dart';
+import '../providers/discovery_categories_provider.dart';
 import '../providers/search_state.dart';
 import '../widgets/discovery_category_chips.dart';
 import '../widgets/discovery_result_card.dart';
@@ -83,9 +84,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             onClear: _clearAll,
           ),
           DiscoveryCategoryChips(
-            selectedId: state.entityType ?? DiscoveryCategories.all.id,
+            selectedId: state.entityType ??
+                (state.query.trim().isEmpty
+                    ? DiscoveryCategories.all.id
+                    : state.query.trim().toLowerCase()),
+            categories: [
+              ...DiscoveryCategories.entityFilters,
+              ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
+                  const <DiscoveryCategory>[],
+            ],
             onSelected: (category) {
-              notifier.setEntityType(category.entityType);
+              if (category.entityType != null) {
+                notifier.setEntityType(category.entityType);
+              } else {
+                notifier.search(category.label, immediate: true);
+              }
             },
           ),
           Expanded(

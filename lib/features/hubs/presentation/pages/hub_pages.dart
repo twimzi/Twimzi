@@ -6,6 +6,7 @@ import '../../../../core/constants/hub_metadata.dart';
 import '../../../../config/routes/app_router.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
+import '../../../search/presentation/providers/discovery_categories_provider.dart';
 import '../../../search/presentation/providers/search_state.dart';
 import '../../../search/presentation/widgets/search_bar_widget.dart';
 import '../../../search/presentation/widgets/discovery_category_chips.dart';
@@ -29,6 +30,13 @@ class _ExploreDiscoveryPage extends ConsumerStatefulWidget {
 }
 
 class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
+  String _selectedCategoryId(SearchState state) {
+    if (state.entityType != null) return state.entityType!;
+    final query = state.query.trim().toLowerCase();
+    if (query.isNotEmpty) return query;
+    return DiscoveryCategories.all.id;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchProvider);
@@ -46,9 +54,19 @@ class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
             onClear: notifier.clear,
           ),
           DiscoveryCategoryChips(
-            selectedId: state.entityType ?? DiscoveryCategories.all.id,
-            onSelected: (category) =>
-                notifier.setEntityType(category.entityType),
+            selectedId: _selectedCategoryId(state),
+            categories: [
+              ...DiscoveryCategories.entityFilters,
+              ...ref.watch(discoveryCategoriesProvider).valueOrNull ??
+                  const <DiscoveryCategory>[],
+            ],
+            onSelected: (category) {
+              if (category.entityType != null) {
+                notifier.setEntityType(category.entityType);
+              } else {
+                notifier.search(category.label, immediate: true);
+              }
+            },
           ),
           Expanded(
             child: _ExploreResults(state: state, notifier: notifier),
