@@ -4,10 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../product/presentation/providers/product_provider.dart';
-import '../../../product/presentation/widgets/add_product/product_card.dart';
-import '../../../product/presentation/pages/add_product_page.dart';
-import '../../../product/presentation/pages/product_details_page.dart';
 import '../providers/business_provider.dart';
 
 class OwnerProductsPage extends ConsumerWidget {
