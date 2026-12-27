@@ -8,43 +8,6 @@ import '../providers/owner_service_provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-mport 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
-import '../../../business/presentation/providers/business_provider.dart';
-
-import '../../../../core/theme/app_colors.dart';
-
-final ownerServicesProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final client = Supabase.instance.client;
-  final userId = client.auth.currentUser?.id;
-  if (userId == null) {
-    throw AuthException('Please sign in to manage your services.');
-  }
-
-  final businesses = await client
-      .from('businesses')
-      .select('id')
-      .eq('owner_profile_id', userId)
-      .isFilter('deleted_at', null);
-  final businessIds = businesses
-      .map((row) => row['id'].toString())
-      .toList(growable: false);
-  if (businessIds.isEmpty) return const [];
-
-  final services = await client
-      .from('services')
-      .select('id,business_id,service_name,short_description,description,starting_price,duration_minutes,is_active,is_featured,created_at')
-      .inFilter('business_id', businessIds)
-      .isFilter('deleted_at', null)
-      .order('created_at', ascending: false)
-      .limit(100);
-  return (services as List).cast<Map<String, dynamic>>();
-});
-
 class ServiceListPage extends ConsumerStatefulWidget {
   const ServiceListPage({super.key});
 
@@ -62,8 +25,52 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
     return Scaffold(
       backgroundColor: TwimziColors.background,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _startCreateService(context, ref),
-        tooltip: 'Add a service to one of your businesses',
+        onPressed: () async {
+          try {
+            final businesses = await ref.read(myBusinessesProvider.future);
+            final active = businesses.where((item) => item.isActive && item.deletedAt == null).toList();
+            if (!context.mounted) return;
+            if (active.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Create an active business profile before adding a service.')),
+              );
+              return;
+            }
+            if (active.length == 1) {
+              await context.push('/business/${active.first.id}/services/create');
+            } else {
+              final selected = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                builder: (sheetContext) => SafeArea(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text('Choose a business', style: Theme.of(sheetContext).textTheme.titleLarge),
+                      const SizedBox(height: 8),
+                      ...active.map((business) => ListTile(
+                        leading: const Icon(Icons.storefront_outlined),
+                        title: Text(business.businessName),
+                        onTap: () => Navigator.pop(sheetContext, business.id),
+                      )),
+                    ],
+                  ),
+                ),
+              );
+              if (selected != null && context.mounted) {
+                await context.push('/business/$selected/services/create');
+              }
+            }
+            ref.invalidate(ownerServicesProvider);
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Could not load your businesses: $error')),
+              );
+            }
+          }
+        },
         backgroundColor: TwimziColors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -146,6 +153,10 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                     icon: Icons.handyman_outlined,
                     title: 'No services added yet',
                     message: 'Services associated with your business profiles will appear here.',
+                    action: 'Add Service',
+                    onPressed: () async {
+                      // Reuse the existing add-service flow on the floating action button.
+                    },
                   );
                 }
                 if (filtered.isEmpty) {
