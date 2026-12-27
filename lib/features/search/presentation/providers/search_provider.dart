@@ -7,102 +7,111 @@ import '../../data/datasources/search_remote_datasource.dart';
 import '../../data/repositories/search_repository_impl.dart';
 import '../../domain/repositories/search_repository.dart';
 import '../../domain/usecases/search_usecase.dart';
+import '../discovery_policy.dart';
 import 'search_state.dart';
 
 final searchRemoteDataSourceProvider =
-Provider<SearchRemoteDataSource>((ref) {
+    Provider<SearchRemoteDataSource>((ref) {
   return SearchRemoteDataSourceImpl(
     supabaseClient: Supabase.instance.client,
   );
 });
 
-final searchRepositoryProvider =
-Provider<SearchRepository>((ref) {
+final searchRepositoryProvider = Provider<SearchRepository>((ref) {
   return SearchRepositoryImpl(
-    remoteDataSource: ref.watch(
-      searchRemoteDataSourceProvider,
-    ),
+    remoteDataSource: ref.watch(searchRemoteDataSourceProvider),
   );
 });
 
-final searchUseCaseProvider =
-Provider<SearchUseCase>((ref) {
-  return SearchUseCase(
-    ref.watch(searchRepositoryProvider),
-  );
+final searchUseCaseProvider = Provider<SearchUseCase>((ref) {
+  return SearchUseCase(ref.watch(searchRepositoryProvider));
 });
 
 class SearchNotifier extends StateNotifier<SearchState> {
-  SearchNotifier(
-      this._searchUseCase,
-      ) : super(SearchState.initial());
+  SearchNotifier(this._searchUseCase) : super(SearchState.initial());
 
   final SearchUseCase _searchUseCase;
-
   Timer? _debounce;
+  int _requestGeneration = 0;
 
   Future<void> search(
-      String query, {
-        String? entityType,
-      }) async {
+    String query, {
+    String? entityType,
+    bool immediate = false,
+  }) async {
     _debounce?.cancel();
+    final generation = ++_requestGeneration;
+    final normalizedQuery = DiscoverySearchPolicy.normalizeQuery(query);
+    final normalizedType = DiscoverySearchPolicy.normalizeCategory(entityType);
 
     state = state.copyWith(
-      query: query,
-      entityType: entityType,
+      query: normalizedQuery,
+      entityType: normalizedType.isEmpty ? null : normalizedType,
+      clearEntityType: normalizedType.isEmpty,
+      isLoading: normalizedQuery.length >= 2,
+      isLoadingMore: false,
+      clearError: true,
     );
 
-    if (query.trim().length < 2) {
+    if (normalizedQuery.length < 2) {
       state = SearchState.initial().copyWith(
-        query: query,
-        entityType: entityType,
+        query: normalizedQuery,
+        entityType: normalizedType.isEmpty ? null : normalizedType,
       );
       return;
     }
 
-    _debounce = Timer(
-      const Duration(milliseconds: 400),
-          () async {
+    Future<void> execute() async {
+      state = state.copyWith(isLoading: true, isLoadingMore: false, clearError: true);
+      try {
+        final results = await _searchUseCase(
+          query: normalizedQuery,
+          entityType: normalizedType.isEmpty ? null : normalizedType,
+          limit: state.limit,
+          offset: 0,
+        );
+        if (generation != _requestGeneration || !mounted) return;
         state = state.copyWith(
-          isLoading: true,
+          results: results,
+          isLoading: false,
+          isLoadingMore: false,
+          offset: results.length,
+          hasMore: results.length == state.limit,
           clearError: true,
         );
+      } catch (error) {
+        if (generation != _requestGeneration || !mounted) return;
+        state = state.copyWith(
+          isLoading: false,
+          isLoadingMore: false,
+          errorMessage: error.toString(),
+        );
+      }
+    }
 
-        try {
-          final results = await _searchUseCase(
-            query: query,
-            entityType: entityType,
-            limit: state.limit,
-            offset: 0,
-          );
+    if (immediate) {
+      await execute();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 350), execute);
+    }
+  }
 
-          state = state.copyWith(
-            results: results,
-            isLoading: false,
-            offset: results.length,
-            hasMore: results.length == state.limit,
-          );
-        } catch (e) {
-          state = state.copyWith(
-            isLoading: false,
-            errorMessage: e.toString(),
-          );
-        }
-      },
+  Future<void> setEntityType(String? entityType) {
+    return search(
+      state.query,
+      entityType: entityType,
+      immediate: true,
     );
   }
 
   Future<void> loadMore() async {
-    if (state.isLoading ||
-        state.isLoadingMore ||
-        !state.hasMore) {
+    if (state.isLoading || state.isLoadingMore || !state.hasMore ||
+        state.query.trim().length < 2) {
       return;
     }
 
-    state = state.copyWith(
-      isLoadingMore: true,
-    );
-
+    final generation = _requestGeneration;
+    state = state.copyWith(isLoadingMore: true, clearError: true);
     try {
       final results = await _searchUseCase(
         query: state.query,
@@ -110,26 +119,25 @@ class SearchNotifier extends StateNotifier<SearchState> {
         limit: state.limit,
         offset: state.offset,
       );
-
+      if (generation != _requestGeneration || !mounted) return;
       state = state.copyWith(
-        results: [
-          ...state.results,
-          ...results,
-        ],
+        results: [...state.results, ...results],
         offset: state.offset + results.length,
         hasMore: results.length == state.limit,
         isLoadingMore: false,
       );
-    } catch (e) {
+    } catch (error) {
+      if (generation != _requestGeneration || !mounted) return;
       state = state.copyWith(
         isLoadingMore: false,
-        errorMessage: e.toString(),
+        errorMessage: error.toString(),
       );
     }
   }
 
   void clear() {
     _debounce?.cancel();
+    _requestGeneration++;
     state = SearchState.initial();
   }
 
@@ -141,10 +149,6 @@ class SearchNotifier extends StateNotifier<SearchState> {
 }
 
 final searchProvider =
-StateNotifierProvider<SearchNotifier, SearchState>(
-      (ref) {
-    return SearchNotifier(
-      ref.watch(searchUseCaseProvider),
-    );
-  },
-);
+    StateNotifierProvider<SearchNotifier, SearchState>((ref) {
+  return SearchNotifier(ref.watch(searchUseCaseProvider));
+});
