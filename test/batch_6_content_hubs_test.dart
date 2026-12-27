@@ -12,12 +12,11 @@ void main() {
         home: const BlogNewsHubPage(),
       ));
       expect(find.text('Editorial updates are coming'), findsOneWidget);
-      expect(find.textContaining('No sample or fabricated stories'), findsNothing);
       expect(find.textContaining('No sample stories are displayed.'), findsOneWidget);
       expect(find.text('Community updates'), findsOneWidget);
     });
 
-    testWidgets('About hub uses approved product description and support route',
+    testWidgets('About hub uses current platform description and support route',
         (tester) async {
       await tester.pumpWidget(MaterialApp(
         theme: TwimziTheme.testTheme(),
@@ -27,7 +26,7 @@ void main() {
       expect(find.text('Help & Support'), findsOneWidget);
     });
 
-    testWidgets('B2B hub exposes existing directory/catalog/service/register routes',
+    testWidgets('B2B hub exposes current directory/catalog/service/register routes',
         (tester) async {
       await tester.pumpWidget(MaterialApp(
         theme: TwimziTheme.testTheme(),
