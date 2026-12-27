@@ -46,6 +46,15 @@ void main() {
       );
     });
 
+    test('initial and loading auth states do not redirect', () {
+      expect(AuthRoutePolicy.redirect(
+        status: AuthStatus.initial, location: '/home', uri: Uri.parse('/home'),
+      ), isNull);
+      expect(AuthRoutePolicy.redirect(
+        status: AuthStatus.loading, location: '/home', uri: Uri.parse('/home'),
+      ), isNull);
+    });
+
     test('auth state initialisation distinguishes unverified sessions', () {
       expect(
         AuthRoutePolicy.statusForSession(

@@ -71,9 +71,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   ];
 
   void _selectTab(int index) {
-    if (index < 0 || index >= _tabPaths.length) return;
-    if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
+    if (index < 0 || index >= _tabPaths.length || index == _currentIndex) {
+      return;
+    }
     context.go(_tabPaths[index]);
   }
 
