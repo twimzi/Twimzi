@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';\n\nimport '../../presentation/discovery_policy.dart';
 
 class SearchResult extends Equatable {
   const SearchResult({
@@ -41,4 +41,19 @@ class SearchResult extends Equatable {
     featured,
     score,
   ];
+}
+/// Resolve an existing detail destination for a unified discovery result.
+/// Service results have no public detail route in the current app; do not send
+/// those users to the owner-only service management page.
+String discoveryRouteFor(SearchResult result) {
+  switch (result.entityType.toLowerCase()) {
+    case 'business':
+      return '/business/${Uri.encodeComponent(result.id)}';
+    case 'product':
+      return '/product/${Uri.encodeComponent(result.id)}';
+    case 'service':
+      return '/service-discovery-unavailable';
+    default:
+      return '/explore';
+  }
 }

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';\n\nimport '../discovery_policy.dart';
+import 'package:flutter/material.dart';
+
+import '../discovery_policy.dart';
 
 class SearchBarWidget extends StatefulWidget {
   const SearchBarWidget({
@@ -25,24 +27,18 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
   @override
   void initState() {
     super.initState();
-
-    _controller = TextEditingController(
-      text: widget.initialValue,
-    );
-
+    _controller = TextEditingController(text: widget.initialValue);
     _focusNode = FocusNode();
   }
 
   @override
   void didUpdateWidget(covariant SearchBarWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-
     if (oldWidget.initialValue != widget.initialValue &&
         _controller.text != widget.initialValue) {
-      _controller.text = widget.initialValue;
-
-      _controller.selection = TextSelection.fromPosition(
-        TextPosition(offset: _controller.text.length),
+      _controller.value = TextEditingValue(
+        text: widget.initialValue,
+        selection: TextSelection.collapsed(offset: widget.initialValue.length),
       );
     }
   }
@@ -57,43 +53,39 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
   void _clear() {
     _controller.clear();
     widget.onClear();
-    widget.onChanged('');
     _focusNode.requestFocus();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focusNode,
-        textInputAction: TextInputAction.search,\n        minLines: 1,\n        maxLines: 1,
-        autofocus: true,
-        decoration: InputDecoration(
-          hintText: DiscoveryLabels.searchHint,
-          prefixIcon: const Icon(Icons.search),\n          semanticCounterText: DiscoveryLabels.searchHint,
-          suffixIcon: _controller.text.isEmpty
-              ? null
-              : IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: DiscoveryLabels.clearFilters,
-            onPressed: _clear,
-          ),
-          filled: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Semantics(
+          label: DiscoveryLabels.searchHint,
+          textField: true,
+          child: TextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            textInputAction: TextInputAction.search,
+            minLines: 1,
+            maxLines: 1,
+            decoration: InputDecoration(
+              hintText: DiscoveryLabels.searchHint,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _controller.text.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: DiscoveryLabels.clearFilters,
+                      onPressed: _clear,
+                    ),
+              filled: true,
+            ),
+            onChanged: (value) {
+              setState(() {});
+              widget.onChanged(value);
+            },
+            onSubmitted: widget.onSubmitted,
           ),
         ),
-        onChanged: (value) {
-          setState(() {});
-          widget.onChanged(value);
-        },
-        onSubmitted: widget.onSubmitted,
-        style: theme.textTheme.bodyLarge,
-      ),
-    );
-  }
+      );
 }

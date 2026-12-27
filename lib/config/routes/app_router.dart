@@ -26,7 +26,7 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
-import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/pages/product_list_page.dart';\nimport '../../features/product/presentation/pages/product_details_page.dart';\nimport '../../features/search/presentation/pages/search_page.dart';
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -52,7 +52,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String emailVerification = '/email-verification';
   static const String home = '/home';
-  static const String businessRegistration = '/business/register';
+  static const String businessRegistration = '/business/register';\n  static const String search = '/search';
   static const String businesses = '/businesses';
   static const String community = '/community';
   static const String createPost = '/community/create-post';
@@ -166,6 +166,28 @@ String? authRouteRedirect(BuildContext context, GoRouterState state) {
     location: state.matchedLocation,
     uri: state.uri,
   );
+}
+
+class HubNoticePage extends StatelessWidget {
+  const HubNoticePage({
+    super.key,
+    required this.title,
+    required this.message,
+  });
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(message, textAlign: TextAlign.center),
+          ),
+        ),
+      );
 }
 
 final GoRouter appRouter = GoRouter(
