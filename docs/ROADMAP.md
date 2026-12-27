@@ -24,8 +24,9 @@
 - Use the existing global `search_all` discovery source and a single result card for business, product and service results.
 - Standardize query trimming/case handling, entity filtering, result loading/empty/error/retry/clear states and pull-to-refresh.
 - Reuse existing business and product detail routes. Public service detail pages are not present in the app; service results display an explicit availability notice rather than opening the owner-only service manager.
-- The current `search_all` interface accepts a query and entity type, but not a category ID. Entity chips apply server-side entity filters; live category chips use the category label as a shared text query until category-ID facets exist in the already-approved backend contract.
-- Add deterministic/offline tests for query policy, chips, shared card, route navigation and empty/error actions.
+- The current `search_all` interface accepts a query and entity type, but not a category ID. Entity chips apply server-side entity filters; live category chips use the category label as a shared text query until category-ID facets exist in the already-approved backend contract. The existing app-side search use case returns no records for a blank query, so clearing filters returns the discovery prompt rather than an unfiltered cross-entity feed; enabling that feed requires a separately approved search contract change.
+- Existing discovery ordering is backend relevance score; there are no pre-existing user-facing sort controls to standardize in this app slice. Keep that default rather than inventing sort semantics.
+- Add deterministic/offline tests for query policy, filter retention/reset, chips, shared card, route navigation and empty/error/retry actions.
 - No backend, Supabase schema/config/data or Edge Function changes are included.
 
 ## Batches 4–6 — Upcoming

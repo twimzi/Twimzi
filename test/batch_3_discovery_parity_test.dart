@@ -62,6 +62,22 @@ void main() {
         'Services',
       ]);
       expect(DiscoverySearchPolicy.normalizeCategory('All'), '');
+      expect(
+        DiscoverySearchPolicy.selectedCategoryId(
+          entityType: 'product',
+          query: 'cordless drill',
+          categories: DiscoveryCategories.entityFilters,
+        ),
+        'product',
+      );
+      expect(
+        DiscoverySearchPolicy.selectedCategoryId(
+          entityType: null,
+          query: 'All',
+          categories: DiscoveryCategories.entityFilters,
+        ),
+        'all',
+      );
     });
   });
 
@@ -91,6 +107,25 @@ void main() {
       expect(repository.entityTypes, ['product', 'product']);
       expect(homeResults, exploreResults);
       expect(homeResults.map((item) => item.id), ['p-1', 'p-2']);
+      notifier.dispose();
+    });
+
+    test('typing retains the active entity filter and All clears it',
+        () async {
+      final repository = _RecordingSearchRepository();
+      final notifier = SearchNotifier(SearchUseCase(repository));
+
+      await notifier.setEntityType('product');
+      await notifier.search('cordless drill', immediate: true);
+      expect(notifier.state.entityType, 'product');
+
+      // An ordinary query edit preserves the selected entity filter.
+      await notifier.search('cordless drill kit', immediate: true);
+      expect(notifier.state.entityType, 'product');
+
+      // Explicitly selecting All clears it.
+      await notifier.setEntityType(null);
+      expect(notifier.state.entityType, isNull);
       notifier.dispose();
     });
 
