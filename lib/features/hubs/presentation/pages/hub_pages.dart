@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/legal_documents.dart';
 import '../../../../core/constants/hub_metadata.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
@@ -282,29 +284,49 @@ class LegalHubPage extends StatelessWidget {
   const LegalHubPage({super.key});
 
   @override
-  Widget build(BuildContext context) => HubLandingPage(
-        metadata: HubMetadata.legal,
-        sections: const [
-          HubNotice(
-            title: 'Legal information',
-            description:
-                'Review the current policy documents before using Twimzi. '
-                'Policy content is not reproduced here; open the canonical '
-                'documents from the account settings flow.',
-          ),
-          HubLink(
-            title: 'Account settings',
-            description: 'Open privacy, legal and account settings.',
-            icon: Icons.privacy_tip_outlined,
-            route: '/settings',
-          ),
-          HubLink(
-            title: 'Help & Support',
-            description: 'Contact the Twimzi team with policy questions.',
-            icon: Icons.help_outline_rounded,
-            route: '/help-support',
-          ),
-        ],
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(AppStrings.text('legal_title'))),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.gavel_outlined, size: 30),
+                    const SizedBox(height: 10),
+                    Text(AppStrings.text('legal_review'),
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(AppStrings.text('legal_review_notice')),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...LegalDocuments.documents.map((document) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(AppStrings.text(document.titleKey)),
+                    subtitle: Text(AppStrings.text('policy_unavailable')),
+                    trailing: const Icon(Icons.pending_outlined),
+                    onTap: () => context.push('/help-support'),
+                  ),
+                )),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.support_agent_outlined),
+                title: Text(AppStrings.text('contact_support')),
+                subtitle: const Text('Open the existing Twimzi support contact option.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/help-support'),
+              ),
+            ),
+          ],
+        ),
       );
 }
 

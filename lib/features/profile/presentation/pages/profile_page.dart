@@ -5,6 +5,7 @@ import '../providers/profile_provider.dart';
 import '../../../../shared/constants/social_share_templates.dart';
 import '../../../../shared/widgets/share_action_button.dart';
 import '../../../../shared/widgets/social_entry_points.dart';
+import '../../../../core/constants/app_strings.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -111,6 +112,11 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 const SocialEntryPoints(compact: true),
+                OutlinedButton.icon(
+                  onPressed: () => context.push(AppRoutes.legal),
+                  icon: const Icon(Icons.gavel_outlined),
+                  label: Text(AppStrings.text('legal_title')),
+                ),
                 const SizedBox(height: 24),
 
                 FilledButton.icon(
