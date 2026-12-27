@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../discovery_policy.dart';
 import '../providers/search_provider.dart';
+import '../../domain/entities/search_result.dart';
 import '../providers/discovery_categories_provider.dart';
 import '../providers/search_state.dart';
 import '../widgets/discovery_category_chips.dart';
@@ -10,7 +12,6 @@ import '../widgets/discovery_result_card.dart';
 import '../widgets/search_bar_widget.dart';
 import '../widgets/search_loading_widget.dart';
 import '../widgets/discovery_state_view.dart';
-import '../../../../config/routes/app_router.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key, this.initialQuery = '', this.initialCategory});

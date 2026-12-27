@@ -127,7 +127,7 @@ void main() {
             builder: (_, __) => Scaffold(
               body: DiscoveryResultCard(
                 result: makeResult(),
-                onTap: () => GoRouter.of(_).go('/business/business-1'),
+                onTap: () => GoRouter.of(context).go('/business/business-1'),
               ),
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -6,6 +7,7 @@ import '../../../../core/constants/hub_metadata.dart';
 import '../../../../config/routes/app_router.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
+import '../../../search/domain/entities/search_result.dart';
 import '../../../search/presentation/providers/discovery_categories_provider.dart';
 import '../../../search/presentation/providers/search_state.dart';
 import '../../../search/presentation/widgets/search_bar_widget.dart';

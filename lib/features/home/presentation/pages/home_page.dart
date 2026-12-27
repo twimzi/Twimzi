@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../business/presentation/pages/business_page.dart';
@@ -16,6 +17,7 @@ import '../../../../config/routes/app_router.dart';
 import '../../../hubs/presentation/pages/hub_pages.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
+import '../../../search/domain/entities/search_result.dart';
 import '../../../search/presentation/providers/discovery_categories_provider.dart';
 import '../../../search/presentation/widgets/search_bar_widget.dart';
 import '../../../search/presentation/widgets/discovery_category_chips.dart';
@@ -68,16 +70,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     3: AppRoutes.community,
     4: AppRoutes.businesses,
   };
-
-  void _openDiscovery({String? query, String? entityType}) {
-    final notifier = ref.read(searchProvider.notifier);
-    notifier.search(
-      query ?? '',
-      entityType: entityType,
-      immediate: true,
-    );
-    context.push(AppRoutes.search);
-  }
 
   void _selectTab(int index) {
     if (index == 2) {
@@ -231,7 +223,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _homeTab() {
-    final categories = ref.watch(discoveryCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
 
     return RefreshIndicator(
