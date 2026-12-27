@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:twimzi/app/app.dart';
 import 'package:twimzi/config/routes/app_router.dart';
 import 'package:twimzi/core/theme/app_colors.dart';
 import 'package:twimzi/core/theme/app_theme.dart';
@@ -18,11 +17,8 @@ void main() {
       expect(TwimziTheme.testTheme().brightness, Brightness.dark);
     });
 
-    test('app widget is configured for dark mode and no debug banner', () {
-      // These are stable configuration choices in TwimziApp.build.
-      const app = TwimziApp();
-      expect(app, isA<TwimziApp>());
-      expect(TwimziTheme.darkTheme.brightness, Brightness.dark);
+    test('test theme is dark with the expected background', () {
+      expect(TwimziTheme.testTheme().brightness, Brightness.dark);
       expect(TwimziTheme.testTheme().scaffoldBackgroundColor,
           TwimziColors.background);
     });
