@@ -113,7 +113,10 @@ class ChatPage extends ConsumerWidget {
                     final preview = last?['message'] as String? ??
                         (last?['message_type'] == 'image' ? 'Photo' : 'Start a conversation');
                     final date = DateTime.tryParse(item['last_message_at'] as String? ?? '');
-                    return ListTile(
+                    return Semantics(
+                      label: 'Open conversation with ${item['display_title']}',
+                      button: true,
+                      child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                       leading: CircleAvatar(
                         radius: 25,
@@ -121,7 +124,6 @@ class ChatPage extends ConsumerWidget {
                         child: Icon(item['is_group'] == true ? Icons.groups_rounded : Icons.storefront_rounded,
                             color: TwimziColors.primary),
                       ),
-                      semanticLabel: 'Open conversation with ${item['display_title']}',
                       title: Text(item['display_title'] as String,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -139,6 +141,7 @@ class ChatPage extends ConsumerWidget {
                           title: item['display_title'] as String,
                         ),
                       )),
+                    ),
                     );
                   },
                 ),
