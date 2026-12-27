@@ -26,7 +26,9 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
-import '../../features/product/presentation/pages/product_list_page.dart';\nimport '../../features/product/presentation/pages/product_details_page.dart';\nimport '../../features/search/presentation/pages/search_page.dart';
+import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/pages/product_details_page.dart';
+import '../../features/search/presentation/pages/search_page.dart';\nimport '../../features/product/presentation/pages/product_details_page.dart';\nimport '../../features/search/presentation/pages/search_page.dart';
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -52,7 +54,8 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String emailVerification = '/email-verification';
   static const String home = '/home';
-  static const String businessRegistration = '/business/register';\n  static const String search = '/search';
+  static const String businessRegistration = '/business/register';
+  static const String search = '/search';\n  static const String search = '/search';
   static const String businesses = '/businesses';
   static const String community = '/community';
   static const String createPost = '/community/create-post';
@@ -240,6 +243,19 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const EmailVerificationPage(),
     ),
     GoRoute(
+      path: AppRoutes.search,
+      name: 'search',
+      builder: (context, state) {
+        final extra = state.extra;
+        final query = extra is Map ? extra['query']?.toString() : null;
+        final entityType = extra is Map ? extra['entityType']?.toString() : null;
+        return SearchPage(
+          initialQuery: query ?? state.uri.queryParameters['q'] ?? '',
+          initialCategory: entityType ?? state.uri.queryParameters['type'],
+        );
+      },
+    ),
+    GoRoute(
       path: AppRoutes.home,
       name: 'home',
       builder: (context, state) => const HomePage(initialTabIndex: 0),
@@ -298,6 +314,21 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.saved,
       name: 'saved',
       builder: (context, state) => const FavoritesPage(),
+    ),
+    GoRoute(
+      path: '/product/:id',
+      name: 'productDetails',
+      builder: (context, state) => ProductDetailsPage(
+        productId: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(
+      path: '/service-discovery-unavailable',
+      name: 'serviceDiscoveryUnavailable',
+      builder: (context, state) => const HubNoticePage(
+        title: 'Service details unavailable',
+        message: 'Public service detail pages are not implemented in this app yet. This discovery result cannot open the owner-only service manager.',
+      ),
     ),
     GoRoute(
       path: AppRoutes.products,
