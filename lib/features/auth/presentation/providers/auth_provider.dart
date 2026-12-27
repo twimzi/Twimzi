@@ -23,45 +23,37 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   final AuthRepository _repository;
 
+  AuthState _snapshotState() {
+    final user = _repository.currentUser;
+    if (user == null) return AuthState.unauthenticated();
+    if (!_repository.isEmailVerified) {
+      return AuthState.emailVerificationPending(email: user.email ?? '');
+    }
+    return AuthState.authenticated(
+      userId: user.id,
+      email: user.email ?? '',
+      displayName: user.userMetadata?['full_name'] as String?,
+    );
+  }
+
   StreamSubscription? _subscription;
 
   void _initialize() {
-    if (_repository.isLoggedIn) {
-      final user = _repository.currentUser!;
+    state = _snapshotState();
 
-      if (_repository.isEmailVerified) {
-        state = AuthState.authenticated(
-          userId: user.id,
-          email: user.email ?? '',
-          displayName: user.userMetadata?['full_name'] as String?,
-        );
-      } else {
-        state = AuthState.emailVerificationPending(
-          email: user.email ?? '',
-        );
-      }
-    } else {
-      state = AuthState.unauthenticated();
-    }
 
-    _subscription = _repository.authStateChanges.listen((event) {
+        _subscription = _repository.authStateChanges.listen((event) {
       final user = event.session?.user;
-
       if (user == null) {
         state = AuthState.unauthenticated();
-        return;
-      }
-
-      if (_repository.isEmailVerified) {
+      } else if (_repository.isEmailVerified) {
         state = AuthState.authenticated(
           userId: user.id,
           email: user.email ?? '',
           displayName: user.userMetadata?['full_name'] as String?,
         );
       } else {
-        state = AuthState.emailVerificationPending(
-          email: user.email ?? '',
-        );
+        state = AuthState.emailVerificationPending(email: user.email ?? '');
       }
     });
   }
@@ -180,7 +172,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> signOut() async {
     try {
       await _repository.signOut();
-
       state = AuthState.unauthenticated();
     } catch (e) {
       state = AuthState.error(e.toString());

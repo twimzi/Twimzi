@@ -15,7 +15,8 @@ import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
-import '../../../search/presentation/pages/search_page.dart';
+import '../../../../config/routes/app_router.dart';
+import '../../../hubs/presentation/pages/hub_pages.dart';
 
 final _homeCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -51,23 +52,42 @@ final _homeOffersProvider =
 });
 
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.initialTabIndex = 0});
+
+  final int initialTabIndex;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  int _currentIndex = 0;
+  late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTabIndex;
+  }
+
+  static const _tabPaths = <int, String>{
+    0: AppRoutes.home,
+    1: AppRoutes.explore,
+    3: AppRoutes.community,
+    4: AppRoutes.businesses,
+  };
 
   void _selectTab(int index) {
     if (index == 2) {
       _showCreateSheet();
       return;
     }
-    setState(() => _currentIndex = index);
+    final path = _tabPaths[index];
+    if (path != null && path != GoRouterState.of(context).uri.path) {
+      context.go(path);
+    }
   }
+
 
   Future<void> _refresh() async {
     ref.invalidate(businessesProvider);
@@ -118,7 +138,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Manage products from your business dashboard',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  _selectTab(4);
                 },
               ),
               _CreateAction(
@@ -127,7 +147,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: 'Publish an offer for your customers',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  setState(() => _currentIndex = 4);
+                  context.go(AppRoutes.businesses);
                 },
               ),
             ],
@@ -140,7 +160,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final Widget page = switch (_currentIndex) {
-      1 => const SearchPage(),
+      1 => const ExploreHubPage(),
       3 => const CommunityPage(),
       4 => const BusinessPage(),
       _ => _homeTab(),
@@ -161,7 +181,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('My profile'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())); }),
-              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); setState(() => _currentIndex = 4); }),
+              ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Business'), onTap: () { Navigator.pop(context); _selectTab(4); }),
               ListTile(leading: const Icon(Icons.inventory_2_outlined), title: const Text('Explore products'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProductsPage())); }),
               ListTile(leading: const Icon(Icons.local_offer_outlined), title: const Text('Offers'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OffersPage())); }),
               ListTile(leading: const Icon(Icons.bookmark_border_rounded), title: const Text('Saved'), onTap: () { Navigator.pop(context); Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesPage())); }),
@@ -187,7 +207,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Discover',
+            label: 'Explore',
           ),
           NavigationDestination(
             icon: Icon(Icons.add_circle_outline_rounded),
@@ -238,7 +258,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 18),
           InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _currentIndex = 1),
+            onTap: () => _selectTab(1),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
               decoration: BoxDecoration(
@@ -281,7 +301,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   builder: (_) => const OffersPage(),
                 ));
               } else if (item == 'Community') {
-                setState(() => _currentIndex = 3);
+                _selectTab(3);
               } else {
                 setState(() => _currentIndex = 1);
               }

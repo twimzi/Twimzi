@@ -32,7 +32,11 @@ class _SplashPageState extends State<SplashPage> {
 
     _navigated = true;
     if (session != null) {
-      context.go(AppRoutes.home);
+      if (Supabase.instance.client.auth.currentUser?.emailConfirmedAt != null) {
+        context.go(AppRoutes.home);
+      } else {
+        context.go(AppRoutes.emailVerification);
+      }
     } else if (firstLaunch) {
       context.go(AppRoutes.onboarding);
     } else {

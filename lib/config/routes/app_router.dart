@@ -1,4 +1,10 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/auth/domain/auth_state.dart';
+import '../../core/providers/app_provider_container.dart';
 
 import '../../features/hubs/presentation/pages/hub_pages.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
@@ -65,15 +71,114 @@ class AppRoutes {
   static const String changePassword = '/change-password';
 }
 
+
+class AppTabDestination {
+  const AppTabDestination(this.label, this.route);
+
+  final String label;
+  final String? route;
+}
+
+abstract final class AppShellTabs {
+  static const items = <AppTabDestination>[
+    AppTabDestination('Home', AppRoutes.home),
+    AppTabDestination('Explore', AppRoutes.explore),
+    AppTabDestination('Create', null),
+    AppTabDestination('Community', AppRoutes.community),
+    AppTabDestination('Business', AppRoutes.businesses),
+  ];
+}
+
+/// Pure route access policy shared by the router and its unit tests.
+class AuthRoutePolicy {
+  AuthRoutePolicy._();
+
+  static AuthStatus statusForSession({
+    required bool hasSession,
+    required bool emailVerified,
+  }) {
+    if (!hasSession) return AuthStatus.unauthenticated;
+    return emailVerified
+        ? AuthStatus.authenticated
+        : AuthStatus.emailVerificationPending;
+  }
+
+  static String? redirect({
+    required AuthStatus status,
+    required String location,
+    required Uri uri,
+  }) {
+    const publicRoutes = <String>{
+      AppRoutes.splash,
+      AppRoutes.onboarding,
+      AppRoutes.login,
+      AppRoutes.register,
+      AppRoutes.forgotPassword,
+      AppRoutes.emailVerification,
+    };
+    final isPublic = publicRoutes.contains(location);
+    final isVerified = status == AuthStatus.authenticated;
+    final verificationPending = status == AuthStatus.emailVerificationPending;
+
+    if (status == AuthStatus.initial || status == AuthStatus.loading) {
+      return null;
+    }
+    if (verificationPending && location != AppRoutes.emailVerification) {
+      return AppRoutes.emailVerification;
+    }
+    if (!isVerified && !isPublic) {
+      return '${AppRoutes.login}?from=${Uri.encodeComponent(uri.toString())}';
+    }
+    if (isVerified &&
+        (location == AppRoutes.login ||
+            location == AppRoutes.register ||
+            location == AppRoutes.onboarding ||
+            location == AppRoutes.emailVerification)) {
+      final from = uri.queryParameters['from'];
+      return from != null && from.startsWith('/') ? from : AppRoutes.home;
+    }
+    return null;
+  }
+}
+
+/// Notifies GoRouter when the Riverpod auth state changes.
+class AuthRouterRefreshNotifier extends ChangeNotifier {
+  AuthRouterRefreshNotifier() {
+    _subscription = appProviderContainer.listen<AuthState>(
+      authProvider,
+      (previous, next) => notifyListeners(),
+    );
+  }
+
+  late final ProviderSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.close();
+    super.dispose();
+  }
+}
+
+String? authRouteRedirect(BuildContext context, GoRouterState state) {
+  final authState = appProviderContainer.read(authProvider);
+  return AuthRoutePolicy.redirect(
+    status: authState.status,
+    location: state.matchedLocation,
+    uri: state.uri,
+  );
+}
+
 final GoRouter appRouter = GoRouter(
   debugLogDiagnostics: false,
+  refreshListenable: AuthRouterRefreshNotifier(),
+  redirect: authRouteRedirect,
   errorBuilder: (context, state) => HubErrorPage(
     error: state.error ?? Exception('Unknown route: ${state.uri.path}'),
   ),
   initialLocation: AppRoutes.splash,
   routes: [
     GoRoute(path: AppRoutes.explore, name: 'explore',
-      builder: (context, state) => const ExploreHubPage()),
+      builder: (context, state) => const HomePage(initialTabIndex: 1)),
     GoRoute(path: AppRoutes.b2b, name: 'b2b',
       builder: (context, state) => const B2BHubPage()),
     GoRoute(path: AppRoutes.blogNews, name: 'blogNews',
@@ -115,7 +220,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.home,
       name: 'home',
-      builder: (context, state) => const HomePage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 0),
     ),
     GoRoute(
       path: AppRoutes.businessRegistration,
@@ -125,12 +230,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.businesses,
       name: 'businesses',
-      builder: (context, state) => const BusinessPage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 4),
     ),
     GoRoute(
       path: AppRoutes.community,
       name: 'community',
-      builder: (context, state) => const CommunityPage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 3),
     ),
     GoRoute(
       path: AppRoutes.createPost,
