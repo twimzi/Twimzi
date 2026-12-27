@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../service/presentation/providers/owner_service_provider.dart';
 import '../providers/business_provider.dart';
 import '../providers/owner_products_provider.dart';
+import '../../../../shared/widgets/social_entry_points.dart';
 
 /// Overview for signed-in owners. Counts are derived from existing app providers.
 class OwnerDashboardPage extends ConsumerWidget {
@@ -228,6 +229,8 @@ class OwnerDashboardPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 18),
+            const SizedBox(height: 12),
+            const SocialEntryPoints(compact: true),
             const _AvailabilityNote(),
           ],
         ),
