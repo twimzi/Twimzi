@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/profile_provider.dart';
+import '../../../../shared/constants/social_share_templates.dart';
+import '../../../../shared/widgets/share_action_button.dart';
+import '../../../../shared/widgets/social_entry_points.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -99,7 +102,16 @@ class ProfilePage extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(height: 30),
+                const SizedBox(height: 18),
+                ShareActionButton(
+                  shareText: SocialShareTemplates.profileText(
+                    name: user.fullName ?? user.username ?? 'Twimzi user',
+                    route: AppRoutes.profile,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const SocialEntryPoints(compact: true),
+                const SizedBox(height: 24),
 
                 FilledButton.icon(
                   onPressed: () {
