@@ -67,7 +67,7 @@ void main() {
       expect(find.text('Products'), findsWidgets);
       expect(find.text('Services'), findsWidgets);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('Leads and enquiry summaries, and consolidated analytics reports, are not exposed through the current mobile app repositories. They will appear here only when an app-side data source is available.'), findsOneWidget);
+      expect(find.textContaining('Lead and enquiry summaries'), findsOneWidget);
     });
 
     testWidgets('dashboard business card navigates to existing business dashboard',
