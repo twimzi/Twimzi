@@ -12,7 +12,7 @@ void main() {
         home: const BlogNewsHubPage(),
       ));
       expect(find.text('Editorial updates are coming'), findsOneWidget);
-      expect(find.textContaining('No sample stories are displayed.'), findsOneWidget);
+      expect(find.textContaining('No sample or fabricated stories are displayed.'), findsOneWidget);
       expect(find.text('Community updates'), findsOneWidget);
     });
 
