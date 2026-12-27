@@ -57,6 +57,7 @@ class SearchNotifier extends StateNotifier<SearchState> {
       state = SearchState.initial().copyWith(
         query: normalizedQuery,
         entityType: normalizedType.isEmpty ? null : normalizedType,
+        clearEntityType: normalizedType.isEmpty,
       );
       return;
     }

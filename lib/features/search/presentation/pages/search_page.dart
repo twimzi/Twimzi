@@ -8,7 +8,6 @@ import '../providers/search_state.dart';
 import '../widgets/discovery_category_chips.dart';
 import '../widgets/discovery_result_card.dart';
 import '../widgets/search_bar_widget.dart';
-import '../widgets/search_empty_widget.dart';
 import '../widgets/search_loading_widget.dart';
 import '../widgets/discovery_state_view.dart';
 import '../../../../config/routes/app_router.dart';
@@ -129,9 +128,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
 
     if (state.results.isEmpty) {
-      return SearchEmptyWidget(
-        query: state.query,
-        onRetry: _clearAll,
+      return DiscoveryStateView(
+        icon: Icons.search_off_rounded,
+        title: state.hasActiveFilter ? 'No matching results' : 'Discover on Twimzi',
+        message: state.hasActiveFilter
+            ? 'Try another keyword or clear the active filters to see more results.'
+            : 'Start searching for businesses, products or services.',
+        actionLabel: state.hasActiveFilter ? DiscoveryLabels.clearFilters : null,
+        onAction: state.hasActiveFilter ? _clearAll : null,
       );
     }
 
@@ -145,10 +149,20 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount: state.results.length + (state.isLoadingMore ? 1 : 0),
+        itemCount: state.results.length + (state.isLoadingMore || state.errorMessage != null ? 1 : 0),
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           if (index >= state.results.length) {
+            if (state.errorMessage != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: TextButton.icon(
+                  onPressed: notifier.loadMore,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry loading more'),
+                ),
+              );
+            }
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(child: CircularProgressIndicator()),

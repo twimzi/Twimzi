@@ -30,6 +30,7 @@ class SearchState extends Equatable {
   bool get hasActiveFilter => query.trim().isNotEmpty || (entityType?.isNotEmpty ?? false);
 
   bool get isEmpty => !isLoading && results.isEmpty;
+  bool get hasSearchTerm => query.trim().length >= 2;
 
   SearchState copyWith({
     String? query,
