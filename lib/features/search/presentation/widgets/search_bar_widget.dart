@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';\n\nimport '../discovery_policy.dart';
 
 class SearchBarWidget extends StatefulWidget {
   const SearchBarWidget({
@@ -70,16 +70,16 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,
-        textInputAction: TextInputAction.search,
+        textInputAction: TextInputAction.search,\n        minLines: 1,\n        maxLines: 1,
         autofocus: true,
         decoration: InputDecoration(
-          hintText: 'Search businesses, products, services...',
-          prefixIcon: const Icon(Icons.search),
+          hintText: DiscoveryLabels.searchHint,
+          prefixIcon: const Icon(Icons.search),\n          semanticCounterText: DiscoveryLabels.searchHint,
           suffixIcon: _controller.text.isEmpty
               ? null
               : IconButton(
             icon: const Icon(Icons.close),
-            tooltip: 'Clear',
+            tooltip: DiscoveryLabels.clearFilters,
             onPressed: _clear,
           ),
           filled: true,

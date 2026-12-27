@@ -3,46 +3,119 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/hub_metadata.dart';
+import '../../../../config/routes/app_router.dart';
+import '../../../search/presentation/discovery_policy.dart';
+import '../../../search/presentation/providers/search_provider.dart';
+import '../../../search/presentation/providers/search_state.dart';
+import '../../../search/presentation/widgets/search_bar_widget.dart';
+import '../../../search/presentation/widgets/discovery_category_chips.dart';
+import '../../../search/presentation/widgets/discovery_result_card.dart';
+import '../../../search/presentation/widgets/discovery_state_view.dart';
+import '../../../search/presentation/widgets/search_loading_widget.dart';
 
 class ExploreHubPage extends StatelessWidget {
   const ExploreHubPage({super.key});
 
   @override
-  Widget build(BuildContext context) => HubLandingPage(
-        metadata: HubMetadata.explore,
-        sections: const [
-          HubLink(
-            title: 'Businesses',
-            description: 'Discover local businesses and their profiles.',
-            icon: Icons.storefront_outlined,
-            route: '/businesses',
+  Widget build(BuildContext context) => const _ExploreDiscoveryPage();
+}
+
+class _ExploreDiscoveryPage extends ConsumerStatefulWidget {
+  const _ExploreDiscoveryPage();
+
+  @override
+  ConsumerState<_ExploreDiscoveryPage> createState() =>
+      _ExploreDiscoveryPageState();
+}
+
+class _ExploreDiscoveryPageState extends ConsumerState<_ExploreDiscoveryPage> {
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(searchProvider);
+    final notifier = ref.read(searchProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(HubMetadata.explore.title)),
+      body: Column(
+        children: [
+          SearchBarWidget(
+            key: const ValueKey('explore-discovery-search'),
+            initialValue: state.query,
+            onChanged: (value) => notifier.search(value),
+            onSubmitted: (value) => notifier.search(value, immediate: true),
+            onClear: notifier.clear,
           ),
-          HubLink(
-            title: 'Products',
-            description: 'Browse products listed by businesses.',
-            icon: Icons.inventory_2_outlined,
-            route: '/products',
+          DiscoveryCategoryChips(
+            selectedId: state.entityType ?? DiscoveryCategories.all.id,
+            onSelected: (category) =>
+                notifier.setEntityType(category.entityType),
           ),
-          HubLink(
-            title: 'Services',
-            description: 'Find services and service providers.',
-            icon: Icons.handyman_outlined,
-            route: '/my-services',
-          ),
-          HubLink(
-            title: 'Offers',
-            description: 'See current offers from businesses.',
-            icon: Icons.local_offer_outlined,
-            route: '/offers',
-          ),
-          HubLink(
-            title: 'Search',
-            description: 'Search businesses, products and services.',
-            icon: Icons.search_rounded,
-            route: '/home',
+          Expanded(
+            child: _ExploreResults(state: state, notifier: notifier),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ExploreResults extends StatelessWidget {
+  const _ExploreResults({required this.state, required this.notifier});
+
+  final SearchState state;
+  final SearchNotifier notifier;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.errorMessage != null && state.results.isEmpty) {
+      return DiscoveryStateView.error(
+        message: 'Discovery could not be loaded. Check your connection and retry.',
+        retryLabel: DiscoveryLabels.retry,
+        onRetry: () => notifier.search(
+          state.query,
+          entityType: state.entityType,
+          immediate: true,
+        ),
+        clearLabel: DiscoveryLabels.clearFilters,
+        onClear: notifier.clear,
       );
+    }
+    if (state.isLoading && state.results.isEmpty) {
+      return const SearchLoadingWidget();
+    }
+    if (state.results.isEmpty) {
+      return DiscoveryStateView(
+        icon: Icons.search_off_rounded,
+        title: state.hasActiveFilter ? 'No matching results' : 'Discover on Twimzi',
+        message: state.hasActiveFilter
+            ? 'Try another keyword or clear your filters to see all results.'
+            : 'Search businesses, products and services using the field above.',
+        actionLabel: state.hasActiveFilter ? DiscoveryLabels.clearFilters : null,
+        onAction: state.hasActiveFilter ? notifier.clear : null,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => notifier.search(
+        state.query,
+        entityType: state.entityType,
+        immediate: true,
+      ),
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        itemCount: state.results.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final result = state.results[index];
+          return DiscoveryResultCard(
+            result: result,
+            onTap: () => context.push(discoveryRouteFor(result)),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class B2BHubPage extends StatelessWidget {
