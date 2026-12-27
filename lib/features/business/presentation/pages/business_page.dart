@@ -22,7 +22,11 @@ class BusinessPage extends ConsumerWidget {
       backgroundColor: TwimziColors.background,
       appBar: AppBar(
         title: const Text('My businesses'),
-        leading: IconButton(tooltip: 'Business dashboard', icon: const Icon(Icons.dashboard_outlined), onPressed: () => context.push(AppRoutes.ownerDashboard)),
+        leading: IconButton(
+          tooltip: 'Open business dashboard',
+          icon: const Icon(Icons.dashboard_outlined),
+          onPressed: () => context.push(AppRoutes.ownerDashboard),
+        ),
         actions: [
           IconButton(
             tooltip: 'Refresh businesses',
@@ -124,7 +128,7 @@ class BusinessPage extends ConsumerWidget {
                             context.push(AppRoutes.services);
                             break;
                           case 'profile':
-                            context.push(AppRoutes.businessEditFor(business.id));
+                            context.push(AppRoutes.businessDetailFor(business.id));
                             break;
                         }
                       },
