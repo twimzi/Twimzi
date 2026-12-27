@@ -9,6 +9,8 @@ import 'package:twimzi/features/search/domain/entities/search_result.dart';
 import 'package:twimzi/features/search/domain/repositories/search_repository.dart';
 import 'package:twimzi/features/search/domain/usecases/search_usecase.dart';
 import 'package:twimzi/features/search/presentation/providers/search_provider.dart';
+import 'package:twimzi/features/search/domain/usecases/search_usecase.dart';
+import 'package:twimzi/features/search/presentation/providers/search_provider.dart';
 import 'package:twimzi/features/search/presentation/providers/discovery_categories_provider.dart';
 import 'package:twimzi/features/search/presentation/discovery_policy.dart';
 import 'package:twimzi/features/search/presentation/widgets/discovery_category_chips.dart';
@@ -60,6 +62,51 @@ void main() {
         'Services',
       ]);
       expect(DiscoverySearchPolicy.normalizeCategory('All'), '');
+    });
+  });
+
+  group('Shared discovery provider parity', () {
+    test('same normalized input from Home and Explore returns same results',
+        () async {
+      final repository = _RecordingSearchRepository();
+      final notifier = SearchNotifier(SearchUseCase(repository));
+
+      // Home and Explore both call this exact shared notifier.
+      await notifier.search(
+        '  Cordless Drill  ',
+        entityType: ' PRODUCT ',
+        immediate: true,
+      );
+      final homeResults = notifier.state.results;
+
+      notifier.clear();
+      await notifier.search(
+        'cordless drill',
+        entityType: 'product',
+        immediate: true,
+      );
+      final exploreResults = notifier.state.results;
+
+      expect(repository.queries, ['Cordless Drill', 'cordless drill']);
+      expect(repository.entityTypes, ['product', 'product']);
+      expect(homeResults, exploreResults);
+      expect(homeResults.map((item) => item.id), ['p-1', 'p-2']);
+      notifier.dispose();
+    });
+
+    test('search errors can be retried and replace the error with results',
+        () async {
+      final repository = _RecordingSearchRepository()..failNext = true;
+      final notifier = SearchNotifier(SearchUseCase(repository));
+
+      await notifier.search('lathe', immediate: true);
+      expect(notifier.state.errorMessage, isNotNull);
+      expect(notifier.state.results, isEmpty);
+
+      await notifier.search('lathe', immediate: true);
+      expect(notifier.state.errorMessage, isNull);
+      expect(notifier.state.results, hasLength(2));
+      notifier.dispose();
     });
   });
 
@@ -251,4 +298,57 @@ class _EmptySearchRepository implements SearchRepository {
     int limit = 20,
     int offset = 0,
   }) async => const <SearchResult>[];
+}
+
+class _RecordingSearchRepository implements SearchRepository {
+  _RecordingSearchRepository();
+
+  bool failNext = false;
+  final List<String> queries = <String>[];
+  final List<String?> entityTypes = <String?>[];
+
+  static const _results = <SearchResult>[
+    SearchResult(
+      id: 'p-1',
+      entityType: 'product',
+      title: 'Cordless Drill',
+      subtitle: '18V',
+      businessId: 'b-1',
+      thumbnail: null,
+      rating: 4.5,
+      featured: false,
+      score: 0.9,
+    ),
+    SearchResult(
+      id: 'p-2',
+      entityType: 'product',
+      title: 'Cordless Drill Kit',
+      subtitle: '20V',
+      businessId: 'b-2',
+      thumbnail: null,
+      rating: 4.2,
+      featured: true,
+      score: 0.8,
+    ),
+  ];
+
+  @override
+  Future<List<SearchResult>> search({
+    required String query,
+    String? entityType,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    queries.add(query);
+    entityTypes.add(entityType);
+    if (failNext) {
+      failNext = false;
+      throw StateError('offline discovery test failure');
+    }
+    final filtered = _results
+        .where((result) => entityType == null || result.entityType == entityType)
+        .toList(growable: false);
+    if (offset >= filtered.length) return const <SearchResult>[];
+    return filtered.skip(offset).take(limit).toList(growable: false);
+  }
 }
