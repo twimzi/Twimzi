@@ -28,7 +28,7 @@ import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
 import '../../features/product/presentation/pages/product_details_page.dart';
-import '../../features/search/presentation/pages/search_page.dart';\n
+
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
