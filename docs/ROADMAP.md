@@ -30,7 +30,7 @@
 - No backend, Supabase schema/config/data or Edge Function changes are included.
 
 ## Batch 4 — Owner dashboard parity
-**Status: In progress on `feat/batch-4-owner-dashboard-parity`; PR and CI pending.**
+**Status: Merged into `main` (merge commit `df9d21a`).**
 
 - Centralize owner dashboard, owner products, business dashboard, business edit/products and services route paths.
 - Add shared owner landing entry points from Business, Profile and Home.
@@ -39,8 +39,19 @@
 - Leads/enquiries and consolidated analytics are not exposed through the current app repositories; the app must not fabricate metrics.
 - No backend, Supabase project/config/data/schema or Edge Function changes.
 
-## Batches 5–6 — Upcoming
-**Status: Not started.** Scope remains unchanged; no implementation is included in Batch 4.
+## Batch 5 — Social, chat, leads and viral share
+**Status: In progress on `feat/batch-5-social-chat-leads-share`; PR and CI pending.**
+
+- Reuse existing favourite and business-follow repositories for supported business/product save and follow actions with optimistic UI and rollback.
+- Add reusable share text templates using existing app routes only, plus copy-to-clipboard fallback. No public host is assumed because no share/deep-link domain or share package is configured.
+- Add shared contact entry points for existing phone, email, website and message inbox actions.
+- Expose Chat, Saved and Notifications entry points from Profile, Home drawer and owner dashboard while preserving the approved five primary tabs.
+- Existing chat inbox and thread send/stream behavior remains the source for messages; unread badges are not added because the current inbox code does not calculate unread message counts from participant read markers.
+- Existing app does not expose post-like/comment writes, public review submission, a leads/enquiries repository or a dedicated owner leads inbox. These remain explicit gaps requiring a separate app/backend contract approval; no fabricated counters or actions are added.
+- No backend, Supabase project/config/data/schema/RPC/migration or Edge Function changes.
+
+## Batch 6 — Upcoming
+**Status: Not started.** No Batch 6 work is included in Batch 5.
 
 ## Release verification
 - Run Flutter analysis, all Flutter tests and Android debug APK build for each PR.

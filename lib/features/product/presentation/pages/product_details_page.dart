@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/product_provider.dart';
+import '../../../../shared/constants/social_share_templates.dart';
+import '../../../../shared/widgets/social_action_row.dart';
+import '../../../../shared/widgets/share_action_button.dart';
 import '../widgets/add_product/delete_product_dialog.dart';
 import 'edit_product_page.dart';
 
@@ -186,7 +189,16 @@ color: Colors.grey.shade400,
 ),
 ),
 ),
-const SizedBox(height: 24),
+const SizedBox(height: 20),
+SocialActionRow(entityId: product.id, entityType: 'product'),
+const SizedBox(height: 8),
+ShareActionButton(
+  shareText: SocialShareTemplates.productText(
+    name: product.productName,
+    route: SocialShareTemplates.productPath(product.id),
+  ),
+),
+const SizedBox(height: 20),
 Text(
 product.productName,
 style:
