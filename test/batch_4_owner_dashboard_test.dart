@@ -66,7 +66,17 @@ void main() {
       expect(find.text('Acme Tools'), findsOneWidget);
       expect(find.text('Products'), findsWidgets);
       expect(find.text('Services'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('4'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('4'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('Lead and enquiry summaries'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('Lead and enquiry summaries'), findsOneWidget);
     });
 
