@@ -79,6 +79,7 @@ class AppRoutes {
   static String businessDashboardFor(String id) => '/business/$id/dashboard';
   static String businessProductsFor(String id) => '/business/$id/products';
   static String businessEditFor(String id) => '/business/$id/edit';
+  static String businessDetailFor(String id) => '/business/$id';
 }
 
 
