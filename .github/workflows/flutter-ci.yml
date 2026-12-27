@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/batch-1-brand-hubs-router
 
 jobs:
   analyze-and-test:
