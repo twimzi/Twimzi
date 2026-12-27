@@ -15,7 +15,6 @@ import '../../../offers/presentation/pages/offers_page.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../product/presentation/pages/products_page.dart';
-import '../../../search/presentation/pages/search_page.dart';
 import '../../../../config/routes/app_router.dart';
 import '../../../hubs/presentation/pages/hub_pages.dart';
 
@@ -63,13 +62,13 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   late int _currentIndex;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialTabIndex;
   }
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   static const _tabPaths = <int, String>{
     0: AppRoutes.home,
