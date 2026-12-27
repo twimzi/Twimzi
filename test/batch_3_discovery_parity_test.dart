@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:twimzi/core/theme/app_theme.dart';
+import 'package:twimzi/features/hubs/presentation/pages/hub_pages.dart';
 import 'package:twimzi/features/search/domain/entities/search_result.dart';
+import 'package:twimzi/features/search/domain/repositories/search_repository.dart';
+import 'package:twimzi/features/search/domain/usecases/search_usecase.dart';
+import 'package:twimzi/features/search/presentation/providers/search_provider.dart';
+import 'package:twimzi/features/search/presentation/providers/discovery_categories_provider.dart';
 import 'package:twimzi/features/search/presentation/discovery_policy.dart';
 import 'package:twimzi/features/search/presentation/widgets/discovery_category_chips.dart';
 import 'package:twimzi/features/search/presentation/widgets/discovery_result_card.dart';
@@ -151,6 +157,30 @@ void main() {
   });
 
   group('Discovery category and states', () {
+    testWidgets('Explore uses the shared search and category controls offline',
+        (tester) async {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          searchProvider.overrideWith(
+            (ref) => SearchNotifier(const SearchUseCase(_EmptySearchRepository())),
+          ),
+          discoveryCategoriesProvider.overrideWith(
+            (ref) async => const <DiscoveryCategory>[],
+          ),
+        ],
+        child: MaterialApp(
+          theme: TwimziTheme.testTheme(),
+          home: const ExploreHubPage(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('explore-discovery-search')), findsOneWidget);
+      expect(find.text('All'), findsOneWidget);
+      expect(find.text('Businesses'), findsOneWidget);
+      expect(find.text('Products'), findsOneWidget);
+      expect(find.text('Services'), findsOneWidget);
+      expect(find.text('Discover on Twimzi'), findsOneWidget);
+    });
     testWidgets('category chip tap returns the same canonical filter',
         (tester) async {
       DiscoveryCategory? selected;
@@ -210,3 +240,15 @@ void main() {
   });
 }
 
+
+class _EmptySearchRepository implements SearchRepository {
+  const _EmptySearchRepository();
+
+  @override
+  Future<List<SearchResult>> search({
+    required String query,
+    String? entityType,
+    int limit = 20,
+    int offset = 0,
+  }) async => const <SearchResult>[];
+}

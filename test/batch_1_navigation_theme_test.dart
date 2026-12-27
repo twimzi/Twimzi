@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,12 @@ import 'package:twimzi/config/routes/app_router.dart';
 import 'package:twimzi/core/theme/app_colors.dart';
 import 'package:twimzi/core/theme/app_theme.dart';
 import 'package:twimzi/features/hubs/presentation/pages/hub_pages.dart';
+import 'package:twimzi/features/search/domain/entities/search_result.dart';
+import 'package:twimzi/features/search/domain/repositories/search_repository.dart';
+import 'package:twimzi/features/search/domain/usecases/search_usecase.dart';
+import 'package:twimzi/features/search/presentation/discovery_policy.dart';
+import 'package:twimzi/features/search/presentation/providers/discovery_categories_provider.dart';
+import 'package:twimzi/features/search/presentation/providers/search_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,9 +61,19 @@ void main() {
       ];
       var index = 0;
       for (final page in hubRoutes.values) {
-        await tester.pumpWidget(MaterialApp(
-          theme: TwimziTheme.testTheme(),
-          home: page(),
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            searchProvider.overrideWith(
+              (ref) => SearchNotifier(const SearchUseCase(_EmptySearchRepository())),
+            ),
+            discoveryCategoriesProvider.overrideWith(
+              (ref) async => const <DiscoveryCategory>[],
+            ),
+          ],
+          child: MaterialApp(
+            theme: TwimziTheme.testTheme(),
+            home: page(),
+          ),
         ));
         await tester.pumpAndSettle();
         expect(find.text(expectedTitles[index]), findsWidgets);
@@ -78,7 +95,17 @@ void main() {
           ),
         ],
       );
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          searchProvider.overrideWith(
+            (ref) => SearchNotifier(const SearchUseCase(_EmptySearchRepository())),
+          ),
+          discoveryCategoriesProvider.overrideWith(
+            (ref) async => const <DiscoveryCategory>[],
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Businesses'));
       await tester.pumpAndSettle();
@@ -106,4 +133,16 @@ void main() {
       router.dispose();
     });
   });
+}
+
+class _EmptySearchRepository implements SearchRepository {
+  const _EmptySearchRepository();
+
+  @override
+  Future<List<SearchResult>> search({
+    required String query,
+    String? entityType,
+    int limit = 20,
+    int offset = 0,
+  }) async => const <SearchResult>[];
 }
