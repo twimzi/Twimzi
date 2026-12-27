@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Stable labels, hints and entity filters shared by every discovery entry point.
+/// Stable labels and category identifiers shared across Home and Search.
 abstract final class DiscoveryLabels {
   static const searchHint = 'Search businesses, products, services...';
   static const all = 'All';
   static const businesses = 'Businesses';
   static const products = 'Products';
   static const services = 'Services';
-  static const categories = 'Categories';
   static const clearFilters = 'Clear filters';
   static const retry = 'Retry';
 }
@@ -28,8 +27,6 @@ class DiscoveryCategory {
   final String? slug;
 }
 
-/// Stable built-in entity chips, augmented with live category rows from the
-/// existing categories read used by Home. No category records are fabricated.
 abstract final class DiscoveryCategories {
   static const all = DiscoveryCategory(
     id: 'all',
@@ -67,7 +64,7 @@ abstract final class DiscoveryCategories {
     final slug = row['slug']?.toString().trim();
     return DiscoveryCategory(
       id: row['id']?.toString() ?? slug ?? label,
-      label: label.isEmpty ? DiscoveryLabels.categories : label,
+      label: label.isEmpty ? 'Category' : label,
       icon: _iconFor(row['icon_name']?.toString()),
       slug: (slug?.isEmpty ?? true) ? null : slug,
     );
@@ -93,8 +90,6 @@ abstract final class DiscoveryCategories {
   }
 }
 
-/// Pure query and result policy shared by Home and Explore/Search.
-/// Matching is trimmed and case-insensitive for both entry points.
 abstract final class DiscoverySearchPolicy {
   static String normalizeQuery(String value) => value.trim();
 
@@ -109,21 +104,12 @@ abstract final class DiscoverySearchPolicy {
     String? subtitle,
   }) {
     final normalized = normalizeQuery(query).toLowerCase();
-    if (normalized.isEmpty) return true;
-    return '$title ${subtitle ?? ''}'.toLowerCase().contains(normalized);
+    return normalized.isEmpty ||
+        '$title ${subtitle ?? ''}'.toLowerCase().contains(normalized);
   }
 
   static bool matchesEntityType(String? filter, String entityType) {
     final normalized = normalizeCategory(filter);
     return normalized.isEmpty || normalized == entityType.toLowerCase();
-  }
-
-  static bool matchesCategory({
-    required String? categoryFilter,
-    required String? resultCategory,
-  }) {
-    final filter = normalizeCategory(categoryFilter);
-    if (filter.isEmpty) return true;
-    return normalizeCategory(resultCategory) == filter;
   }
 }
