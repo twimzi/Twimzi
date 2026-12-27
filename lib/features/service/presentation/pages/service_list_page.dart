@@ -149,13 +149,72 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
                 }).toList(growable: false);
 
                 if (items.isEmpty) {
-                  return const _ServicesState(
+                  return _ServicesState(
                     icon: Icons.handyman_outlined,
                     title: 'No services added yet',
                     message: 'Services associated with your business profiles will appear here.',
                     action: 'Add Service',
                     onPressed: () async {
-                      // Reuse the existing add-service flow on the floating action button.
+                      try {
+                        final businesses = await ref.read(myBusinessesProvider.future);
+                        final active = businesses
+                            .where((business) =>
+                                business.isActive && business.deletedAt == null)
+                            .toList();
+                        if (!context.mounted) return;
+                        String? selectedBusiness;
+                        if (active.length == 1) {
+                          selectedBusiness = active.first.id;
+                        } else if (active.length > 1) {
+                          selectedBusiness = await showModalBottomSheet<String>(
+                            context: context,
+                            showDragHandle: true,
+                            builder: (sheetContext) => SafeArea(
+                              child: ListView(
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.all(16),
+                                children: [
+                                  const Text('Choose a business'),
+                                  ...active.map((business) => ListTile(
+                                        title: Text(business.businessName),
+                                        onTap: () => Navigator.pop(
+                                          sheetContext,
+                                          business.id,
+                                        ),
+                                      )),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        if (selectedBusiness == null) {
+                          if (active.isEmpty && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Create an active business profile before adding a service.',
+                                ),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        await context.push(
+                          '/business/$selectedBusiness/services/create',
+                        );
+                        ref.invalidate(ownerServicesProvider);
+                      } catch (error) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Could not load your businesses: $error',
+                              ),
+                            ),
+                          );
+                        }
+                      }
                     },
                   );
                 }
