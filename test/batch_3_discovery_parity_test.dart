@@ -119,7 +119,8 @@ void main() {
 
     testWidgets('card can drive an existing GoRouter detail route',
         (tester) async {
-      final router = GoRouter(
+      late final GoRouter router;
+      router = GoRouter(
         initialLocation: '/results',
         routes: [
           GoRoute(
