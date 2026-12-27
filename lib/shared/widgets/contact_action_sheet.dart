@@ -15,7 +15,8 @@ class ContactActionSheet {
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('Connect', style: Theme.of(sheetContext).textTheme.titleLarge),
             ListTile(
               leading: const Icon(Icons.chat_bubble_outline_rounded),
@@ -41,6 +42,7 @@ class ContactActionSheet {
               Navigator.pop(sheetContext); copyShareText(context, text: shareText);
             }),
           ]),
+          ),
         ),
       ),
     );
