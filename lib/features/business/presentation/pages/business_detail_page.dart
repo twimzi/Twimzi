@@ -3,6 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../config/routes/app_router.dart';
+import '../../../../shared/constants/social_share_templates.dart';
+import '../../../../shared/widgets/social_action_row.dart';
+import '../../../../shared/widgets/share_action_button.dart';
+import '../../../../shared/widgets/contact_action_sheet.dart';
 import '../providers/business_provider.dart';
 
 class BusinessDetailPage extends ConsumerWidget {
@@ -55,6 +60,23 @@ class BusinessDetailPage extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text('@${item.handle}', style: Theme.of(context).textTheme.bodyMedium),
               ],
+              const SizedBox(height: 16),
+              SocialActionRow(entityId: item.id, entityType: 'business', businessId: item.id),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                ShareActionButton(shareText: SocialShareTemplates.businessText(name: item.businessName, route: SocialShareTemplates.businessPath(item.id))),
+                OutlinedButton.icon(
+                  onPressed: () => ContactActionSheet.show(
+                    context,
+                    phone: item.phone,
+                    email: item.email,
+                    website: item.website,
+                    shareText: SocialShareTemplates.businessText(name: item.businessName, route: SocialShareTemplates.businessPath(item.id)),
+                  ),
+                  icon: const Icon(Icons.contact_phone_outlined),
+                  label: const Text('Contact'),
+                ),
+              ]),
               const SizedBox(height: 18),
               Row(children: [
                 const Icon(Icons.star_rounded, color: TwimziColors.accent),
