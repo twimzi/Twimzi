@@ -40,7 +40,7 @@
 - No backend, Supabase project/config/data/schema or Edge Function changes.
 
 ## Batch 5 — Social, chat, leads and viral share
-**Status: In progress on `feat/batch-5-social-chat-leads-share`; PR and CI pending.**
+**Status: Merged into `main` (merge commit `e9b6db2`).**
 
 - Reuse existing favourite and business-follow repositories for supported business/product save and follow actions with optimistic UI and rollback.
 - Add reusable share text templates using existing app routes only, plus copy-to-clipboard fallback. No public host is assumed because no share/deep-link domain or share package is configured.
@@ -50,8 +50,24 @@
 - Existing app does not expose post-like/comment writes, public review submission, a leads/enquiries repository or a dedicated owner leads inbox. These remain explicit gaps requiring a separate app/backend contract approval; no fabricated counters or actions are added.
 - No backend, Supabase project/config/data/schema/RPC/migration or Edge Function changes.
 
-## Batch 6 — Upcoming
-**Status: Not started.** No Batch 6 work is included in Batch 5.
+## Batch 6 — Content, legal, i18n and store readiness
+**Status: In progress on `feat/batch-6-content-legal-i18n-store-readiness`; PR and CI pending.**
+
+- Audit and refine Explore, B2B, Blog & News, About and Legal. Blog & News remains an explicit editorial empty state until an approved feed/content source exists; do not show sample articles.
+- Add a Legal hub with Privacy, Terms, Refund, Community Guidelines and Grievance entries. No approved policy text/URL or grievance officer details exist in this app repository, so each is marked pending owner/counsel review and routes to existing Help & Support rather than inventing legal claims.
+- Add English-first app string catalogue with deterministic English fallback and key parity helpers. No existing ARB/localization framework or approved Hindi/Punjabi translation files exist; locale persistence and unreviewed translations are not invented.
+- Add Settings app version/build display from the existing `package_info_plus` dependency and correct Android launcher label to `Twimzi`; retain existing icon/splash assets and document required device/store validation.
+- Existing in-app notification feed remains the supported implementation. No local-notification package or preference persistence exists; FCM setup and any server trigger/token contract require separate owner approval and backend scope approval.
+- Add `docs/TESTING_CHECKLIST.md` with end-to-end steps for Batches 1–6; add store readiness and notification plan documents; no store account, paid service, signing key or submission is created.
+- Add deterministic offline tests for content hubs, legal route/policy availability, localization key/fallback behavior and free notification capability flags.
+- No backend, Supabase project/config/data/schema/RPC/migration or Edge Function changes.
+
+### Remaining approval gates
+- Ravinder Singh Channay and legal counsel must supply/approve canonical Privacy, Terms, Refund, Community Guidelines and Grievance content/URLs.
+- Ravinder Singh Channay must approve translations and locale requirements before adding Hindi/Punjabi strings.
+- Production signing configuration/key custody, merged-manifest permissions, Play Data safety and store listing assets require separate release approval.
+- FCM requires Firebase app registration, token lifecycle/payload/event approval and authorized server-side delivery contract. Local notification dependencies/preferences require separate product approval.
+- Missing post likes/comments, public reviews, leads inbox, public service detail/share URLs and unread counts remain documented app/backend capability gaps from earlier batches.
 
 ## Release verification
 - Run Flutter analysis, all Flutter tests and Android debug APK build for each PR.
