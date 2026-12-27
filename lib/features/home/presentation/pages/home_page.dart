@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../business/data/models/business_model.dart';
-import '../../../business/presentation/providers/business_provider.dart';
 import '../../../business/presentation/pages/business_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/create_post_page.dart';
@@ -19,7 +17,6 @@ import '../../../../config/routes/app_router.dart';
 import '../../../hubs/presentation/pages/hub_pages.dart';
 import '../../../search/presentation/discovery_policy.dart';
 import '../../../search/presentation/providers/search_provider.dart';
-import '../../../search/presentation/providers/search_state.dart';
 import '../../../search/presentation/widgets/search_bar_widget.dart';
 import '../../../search/presentation/widgets/discovery_category_chips.dart';
 import '../../../search/presentation/widgets/discovery_result_card.dart';
@@ -85,13 +82,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   };
 
   void _openDiscovery({String? query, String? entityType}) {
-    context.push(
-      AppRoutes.search,
-      extra: <String, String?>{
-        'query': query,
-        'entityType': entityType,
-      },
+    final notifier = ref.read(searchProvider.notifier);
+    notifier.search(
+      query ?? '',
+      entityType: entityType,
+      immediate: true,
     );
+    context.push(AppRoutes.search);
   }
 
   void _selectTab(int index) {
@@ -107,11 +104,9 @@ class _HomePageState extends ConsumerState<HomePage> {
 
 
   Future<void> _refresh() async {
-    ref.invalidate(businessesProvider);
     ref.invalidate(_homeCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
     await Future.wait([
-      ref.read(businessesProvider.future),
       ref.read(_homeCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
     ]);
@@ -248,7 +243,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Widget _homeTab() {
-    final businesses = ref.watch(businessesProvider);
     final categories = ref.watch(_homeCategoriesProvider);
     final offers = ref.watch(_homeOffersProvider);
 
@@ -275,13 +269,23 @@ class _HomePageState extends ConsumerState<HomePage> {
           const SizedBox(height: 18),
           SearchBarWidget(
             key: const ValueKey('home-discovery-search'),
-            onChanged: (value) => _openDiscovery(query: value),
-            onSubmitted: (value) => _openDiscovery(query: value),
+            onChanged: (value) =>
+                ref.read(searchProvider.notifier).search(value),
+            onSubmitted: (value) {
+              ref.read(searchProvider.notifier).search(
+                    value,
+                    immediate: true,
+                  );
+              context.push(AppRoutes.search);
+            },
             onClear: () => ref.read(searchProvider.notifier).clear(),
           ),
           DiscoveryCategoryChips(
             selectedId: DiscoveryCategories.all.id,
-            onSelected: (category) => _openDiscovery(entityType: category.entityType),
+            onSelected: (category) {
+              ref.read(searchProvider.notifier).setEntityType(category.entityType);
+              context.push(AppRoutes.search);
+            },
           ),
           const SizedBox(height: 12),
           _QuickShortcuts(
@@ -343,11 +347,11 @@ class _HomePageState extends ConsumerState<HomePage> {
           _SectionHeading(
             title: 'Your community',
             action: 'Open feed',
-            onAction: () => setState(() => _currentIndex = 3),
+            onAction: () => _selectTab(3),
           ),
           const SizedBox(height: 10),
           _CommunityPrompt(
-            onTap: () => setState(() => _currentIndex = 3),
+            onTap: () => _selectTab(3),
           ),
         ],
       ),
@@ -592,96 +596,6 @@ class _HomeDiscoverySection extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _BusinessCard extends StatelessWidget {
-  const _BusinessCard({required this.business, required this.onTap});
-  final BusinessModel business;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 224,
-        child: Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: const Color(0xFFE1F3F0),
-                        foregroundColor: TwimziColors.primary,
-                        child: Text(business.businessName.isEmpty
-                            ? 'B'
-                            : business.businessName[0].toUpperCase()),
-                      ),
-                      const Spacer(),
-                      if (business.verificationStatus.toLowerCase() == 'verified')
-                        const Icon(Icons.verified_rounded,
-                            color: TwimziColors.primary, size: 19),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(business.businessName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          )),
-                  const SizedBox(height: 4),
-                  Text(business.businessType,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.star_rounded,
-                          size: 16, color: TwimziColors.accent),
-                      const SizedBox(width: 3),
-                      Text(business.averageRating.toStringAsFixed(1)),
-                      const SizedBox(width: 5),
-                      Text('(${business.totalReviews})',
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class _RecommendedBusiness extends StatelessWidget {
-  const _RecommendedBusiness({required this.business, required this.onTap});
-  final BusinessModel business;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: ListTile(
-          onTap: onTap,
-          leading: CircleAvatar(
-            backgroundColor: const Color(0xFFE1F3F0),
-            foregroundColor: TwimziColors.primary,
-            child: Text(business.businessName.isEmpty
-                ? 'B'
-                : business.businessName[0].toUpperCase()),
-          ),
-          title: Text(business.businessName,
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(business.businessType),
-          trailing: const Icon(Icons.chevron_right_rounded),
-        ),
-      );
 }
 
 class _CommunityPrompt extends StatelessWidget {
