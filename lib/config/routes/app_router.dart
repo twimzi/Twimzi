@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/hubs/presentation/pages/hub_pages.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -34,6 +35,11 @@ class AppRoutes {
   AppRoutes._();
 
   static const String splash = '/';
+  static const String explore = '/explore';
+  static const String b2b = '/b2b';
+  static const String blogNews = '/blog-news';
+  static const String about = '/about';
+  static const String legal = '/legal';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
@@ -60,9 +66,22 @@ class AppRoutes {
 }
 
 final GoRouter appRouter = GoRouter(
-  debugLogDiagnostics: true,
+  debugLogDiagnostics: false,
+  errorBuilder: (context, state) => HubErrorPage(
+    error: state.error ?? Exception('Unknown route: ${state.uri.path}'),
+  ),
   initialLocation: AppRoutes.splash,
   routes: [
+    GoRoute(path: AppRoutes.explore, name: 'explore',
+      builder: (context, state) => const ExploreHubPage()),
+    GoRoute(path: AppRoutes.b2b, name: 'b2b',
+      builder: (context, state) => const B2BHubPage()),
+    GoRoute(path: AppRoutes.blogNews, name: 'blogNews',
+      builder: (context, state) => const BlogNewsHubPage()),
+    GoRoute(path: AppRoutes.about, name: 'about',
+      builder: (context, state) => const AboutHubPage()),
+    GoRoute(path: AppRoutes.legal, name: 'legal',
+      builder: (context, state) => const LegalHubPage()),
     GoRoute(
       path: AppRoutes.splash,
       name: 'splash',

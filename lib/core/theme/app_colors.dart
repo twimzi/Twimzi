@@ -1,32 +1,35 @@
 import 'package:flutter/material.dart';
 
+/// Brand and semantic color tokens used by the Twimzi Material theme.
 class TwimziColors {
   const TwimziColors._();
 
-  static const primary = Color(0xFF0D9488);
-  static const primaryDark = Color(0xFF0F766E);
-  static const secondary = Color(0xFFF8FAFC);
-  static const accent = Color(0xFFF97316);
+  // Brand palette: purple + cyan on a deep navy foundation.
+  static const primary = Color(0xFF9B7BFF);
+  static const primaryDark = Color(0xFF7856E8);
+  static const secondary = Color(0xFF0D1B2A);
+  static const accent = Color(0xFF35D6E8);
+  static const cyan = Color(0xFF35D6E8);
+  static const purple = Color(0xFF9B7BFF);
 
-  static const background = Color(0xFFF8FAFC);
-  static const surface = Colors.white;
-  static const card = Colors.white;
+  static const background = Color(0xFF07111F);
+  static const surface = Color(0xFF101E30);
+  static const card = Color(0xFF14243A);
 
-  static const textPrimary = Color(0xFF0F172A);
-  static const textSecondary = Color(0xFF64748B);
-  static const textHint = Color(0xFF94A3B8);
+  static const textPrimary = Color(0xFFF4F7FC);
+  static const textSecondary = Color(0xFFB5C1D2);
+  static const textHint = Color(0xFF8293A9);
 
-  static const border = Color(0xFFE2E8F0);
-  static const divider = Color(0xFFF1F5F9);
+  static const border = Color(0xFF263950);
+  static const divider = Color(0xFF1C2E43);
 
-  static const success = Color(0xFF16A34A);
-  static const warning = Color(0xFFF59E0B);
-  static const error = Color(0xFFDC2626);
-  static const info = Color(0xFF0284C7);
+  static const success = Color(0xFF43D6A2);
+  static const warning = Color(0xFFFFC46B);
+  static const error = Color(0xFFFF7185);
+  static const info = cyan;
 
-  static const verified = Color(0xFF0D9488);
-  static const sponsored = Color(0xFFF97316);
-  static const premium = Color(0xFF7C3AED);
-
-  static const shadow = Color(0x100F172A);
+  static const verified = cyan;
+  static const sponsored = Color(0xFFFFB86B);
+  static const premium = purple;
+  static const shadow = Color(0x66000000);
 }
