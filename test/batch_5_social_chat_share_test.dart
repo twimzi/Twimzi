@@ -116,6 +116,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Messages'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Copy share text'),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Call'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Website'), findsOneWidget);
