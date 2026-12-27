@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../config/routes/app_router.dart';
 import '../../../../shared/constants/social_share_templates.dart';
 import '../../../../shared/widgets/social_action_row.dart';
 import '../../../../shared/widgets/share_action_button.dart';
