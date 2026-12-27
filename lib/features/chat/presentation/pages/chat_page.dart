@@ -121,6 +121,7 @@ class ChatPage extends ConsumerWidget {
                         child: Icon(item['is_group'] == true ? Icons.groups_rounded : Icons.storefront_rounded,
                             color: TwimziColors.primary),
                       ),
+                      semanticLabel: 'Open conversation with ${item['display_title']}',
                       title: Text(item['display_title'] as String,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -196,7 +197,16 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
     final userId = client.auth.currentUser?.id;
     return Scaffold(
       backgroundColor: TwimziColors.background,
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          IconButton(
+            tooltip: 'Back to conversations',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.inbox_outlined),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -205,7 +215,18 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
                   .eq('conversation_id', widget.conversationId)
                   .order('created_at'),
               builder: (context, snapshot) {
-                if (snapshot.hasError) return const Center(child: Text('Could not load messages.'));
+                if (snapshot.hasError) return Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.cloud_off_outlined, size: 40),
+                    const SizedBox(height: 8),
+                    const Text('Could not load messages.'),
+                    TextButton.icon(
+                      onPressed: () => setState(() {}),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry'),
+                    ),
+                  ]),
+                );
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final messages = snapshot.data!
                     .where((message) => message['deleted_for_everyone'] != true && message['deleted_at'] == null)
@@ -254,6 +275,7 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
                       hintText: 'Write a message…',
+                      labelText: 'Message',
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -263,6 +285,7 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
                   )),
                   const SizedBox(width: 8),
                   IconButton.filled(
+                    tooltip: 'Send message',
                     onPressed: _sending ? null : _send,
                     icon: _sending
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
