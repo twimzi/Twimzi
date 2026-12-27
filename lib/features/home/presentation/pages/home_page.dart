@@ -86,9 +86,16 @@ class _HomePageState extends ConsumerState<HomePage> {
   Future<void> _refresh() async {
     ref.invalidate(discoveryCategoriesProvider);
     ref.invalidate(_homeOffersProvider);
+    final discoveryState = ref.read(searchProvider);
     await Future.wait([
       ref.read(discoveryCategoriesProvider.future),
       ref.read(_homeOffersProvider.future),
+      if (discoveryState.query.trim().length >= 2)
+        ref.read(searchProvider.notifier).search(
+              discoveryState.query,
+              entityType: discoveryState.entityType,
+              immediate: true,
+            ),
     ]);
   }
 
