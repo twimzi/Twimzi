@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../discovery_policy.dart';
 import '../providers/search_provider.dart';
 import '../providers/search_state.dart';
+import '../widgets/discovery_category_chips.dart';
+import '../widgets/discovery_result_card.dart';
 import '../widgets/search_bar_widget.dart';
 import '../widgets/search_empty_widget.dart';
 import '../widgets/search_loading_widget.dart';
-import '../widgets/search_result_tile.dart';
+import '../widgets/discovery_state_view.dart';
+import '../../../../config/routes/app_router.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.initialQuery = '', this.initialCategory});
+
+  final String initialQuery;
+  final String? initialCategory;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -22,16 +29,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(searchProvider.notifier);
+      final state = ref.read(searchProvider);
+      if (widget.initialQuery.trim().isNotEmpty &&
+          (state.query != widget.initialQuery ||
+              state.entityType != widget.initialCategory)) {
+        notifier.search(
+          widget.initialQuery,
+          entityType: widget.initialCategory,
+          immediate: true,
+        );
+      } else if (widget.initialCategory != null &&
+          state.entityType != widget.initialCategory) {
+        notifier.setEntityType(widget.initialCategory);
+      }
+    });
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients) {
-      return;
-    }
-
-    final position = _scrollController.position;
-
-    if (position.pixels >= position.maxScrollExtent - 300) {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
       ref.read(searchProvider.notifier).loadMore();
     }
   }
@@ -42,72 +62,91 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     super.dispose();
   }
 
+  void _clearAll() {
+    ref.read(searchProvider.notifier).clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final SearchState state = ref.watch(searchProvider);
+    final notifier = ref.read(searchProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search'),
-      ),
+      appBar: AppBar(title: const Text('Discover')),
       body: Column(
         children: [
           SearchBarWidget(
+            key: const ValueKey('discovery-search-field'),
             initialValue: state.query,
-            onChanged: (value) {
-              ref.read(searchProvider.notifier).search(value);
-            },
-            onSubmitted: (value) {
-              ref.read(searchProvider.notifier).search(value);
-            },
-            onClear: () {
-              ref.read(searchProvider.notifier).clear();
+            onChanged: (value) => notifier.search(value),
+            onSubmitted: (value) => notifier.search(value, immediate: true),
+            onClear: _clearAll,
+          ),
+          DiscoveryCategoryChips(
+            selectedId: state.entityType ?? DiscoveryCategories.all.id,
+            onSelected: (category) {
+              notifier.setEntityType(category.entityType);
             },
           ),
           Expanded(
-            child: Builder(
-              builder: (_) {
-                if (state.isLoading && state.results.isEmpty) {
-                  return const SearchLoadingWidget();
-                }
-
-                if (state.results.isEmpty) {
-                  return const SearchEmptyWidget();
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await ref
-                        .read(searchProvider.notifier)
-                        .search(state.query);
-                  },
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.results.length +
-                        (state.isLoadingMore ? 1 : 0),
-                    separatorBuilder: (_, _) =>
-                    const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      if (index >= state.results.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                        );
-                      }
-
-                      return SearchResultTile(
-                        result: state.results[index],
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
+            child: _buildResults(context, state, notifier),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildResults(
+    BuildContext context,
+    SearchState state,
+    SearchNotifier notifier,
+  ) {
+    if (state.errorMessage != null && state.results.isEmpty) {
+      return DiscoveryStateView.error(
+        message: 'Search could not be completed. Check your connection and try again.',
+        retryLabel: DiscoveryLabels.retry,
+        onRetry: () => notifier.search(state.query, entityType: state.entityType, immediate: true),
+        clearLabel: DiscoveryLabels.clearFilters,
+        onClear: _clearAll,
+      );
+    }
+
+    if (state.isLoading && state.results.isEmpty) {
+      return const SearchLoadingWidget();
+    }
+
+    if (state.results.isEmpty) {
+      return SearchEmptyWidget(
+        query: state.query,
+        onRetry: _clearAll,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => notifier.search(
+        state.query,
+        entityType: state.entityType,
+        immediate: true,
+      ),
+      child: ListView.separated(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        itemCount: state.results.length + (state.isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          if (index >= state.results.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final result = state.results[index];
+          return DiscoveryResultCard(
+            result: result,
+            onTap: () => context.push(discoveryRouteFor(result)),
+          );
+        },
       ),
     );
   }
