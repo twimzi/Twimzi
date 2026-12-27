@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/domain/auth_state.dart';
+import '../../core/providers/app_provider_container.dart';
 
 import '../../features/hubs/presentation/pages/hub_pages.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
@@ -71,6 +72,23 @@ class AppRoutes {
 }
 
 
+class AppTabDestination {
+  const AppTabDestination(this.label, this.route);
+
+  final String label;
+  final String? route;
+}
+
+abstract final class AppShellTabs {
+  static const items = <AppTabDestination>[
+    AppTabDestination('Home', AppRoutes.home),
+    AppTabDestination('Explore', AppRoutes.explore),
+    AppTabDestination('Create', null),
+    AppTabDestination('Community', AppRoutes.community),
+    AppTabDestination('Business', AppRoutes.businesses),
+  ];
+}
+
 /// Pure route access policy shared by the router and its unit tests.
 class AuthRoutePolicy {
   AuthRoutePolicy._();
@@ -126,7 +144,7 @@ class AuthRoutePolicy {
 /// Notifies GoRouter when the Riverpod auth state changes.
 class AuthRouterRefreshNotifier extends ChangeNotifier {
   AuthRouterRefreshNotifier() {
-    _subscription = authProviderContainer.listen<AuthState>(
+    _subscription = appProviderContainer.listen<AuthState>(
       authProvider,
       (previous, next) => notifyListeners(),
     );
@@ -141,10 +159,8 @@ class AuthRouterRefreshNotifier extends ChangeNotifier {
   }
 }
 
-final ProviderContainer authProviderContainer = ProviderContainer();
-
 String? authRouteRedirect(BuildContext context, GoRouterState state) {
-  final authState = authProviderContainer.read(authProvider);
+  final authState = appProviderContainer.read(authProvider);
   return AuthRoutePolicy.redirect(
     status: authState.status,
     location: state.matchedLocation,
@@ -162,7 +178,7 @@ final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   routes: [
     GoRoute(path: AppRoutes.explore, name: 'explore',
-      builder: (context, state) => const ExploreHubPage()),
+      builder: (context, state) => const HomePage(initialTabIndex: 1)),
     GoRoute(path: AppRoutes.b2b, name: 'b2b',
       builder: (context, state) => const B2BHubPage()),
     GoRoute(path: AppRoutes.blogNews, name: 'blogNews',
@@ -204,7 +220,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.home,
       name: 'home',
-      builder: (context, state) => const HomePage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 0),
     ),
     GoRoute(
       path: AppRoutes.businessRegistration,
@@ -214,12 +230,12 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.businesses,
       name: 'businesses',
-      builder: (context, state) => const BusinessPage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 4),
     ),
     GoRoute(
       path: AppRoutes.community,
       name: 'community',
-      builder: (context, state) => const CommunityPage(),
+      builder: (context, state) => const HomePage(initialTabIndex: 3),
     ),
     GoRoute(
       path: AppRoutes.createPost,

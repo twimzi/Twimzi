@@ -3,6 +3,14 @@ import 'package:twimzi/config/routes/app_router.dart';
 import 'package:twimzi/features/auth/domain/auth_state.dart';
 
 void main() {
+  group('Batch 2 five-tab shell', () {
+    test('uses the original five destinations in their intended order', () {
+      expect(AppShellTabs.items.map((tab) => tab.label), [
+        'Home', 'Explore', 'Create', 'Community', 'Business',
+      ]);
+    });
+  });
+
   group('Batch 2 auth route guard', () {
     test('signed-out guests are redirected and keep their requested path', () {
       final location = AuthRoutePolicy.redirect(
