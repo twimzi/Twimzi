@@ -18,6 +18,15 @@
 - Add route-guard and tab-navigation tests.
 - Validate signed-in and signed-out flows on Android before considering this batch complete.
 
+## Batch 2 — Five-tab shell and authentication guard
+**Status: Implemented on `feat/batch-2-five-tab-auth-guard`; awaiting PR CI and review.**
+
+- Reworks the app shell to five destinations: Home, Explore, Community, Products and Profile.
+- Connects tab selection to the existing GoRouter paths and reuses existing screen implementations.
+- Adds a route-level auth redirect: guests are sent to Login with a preserved return path; unverified accounts are sent to Email Verification; verified accounts are directed to Home after sign-in.
+- Updates splash routing so a session without verified email does not enter authenticated app routes.
+- Adds tests for public/private route access, preserved destination redirects and five-tab destinations.
+
 ## Release verification
 - Run Flutter analysis, all Flutter tests and Android debug APK build.
 - Review GitHub Actions checks on each batch PR.

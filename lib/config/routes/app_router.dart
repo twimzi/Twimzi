@@ -1,4 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/auth/domain/auth_state.dart';
 
 import '../../features/hubs/presentation/pages/hub_pages.dart';
 import '../../features/auth/presentation/pages/email_verification_page.dart';
@@ -63,10 +67,67 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String helpSupport = '/help-support';
   static const String changePassword = '/change-password';
+  static const String b2b = '/b2b';
+  static const String blogNews = '/blog-news';
+  static const String about = '/about';
+  static const String legal = '/legal';
+}
+
+
+/// Notifies GoRouter when the Riverpod auth session changes.
+class AuthRouterRefreshNotifier extends ChangeNotifier {
+  AuthRouterRefreshNotifier() {
+    authProviderContainer.listen<AuthState>(
+      authProvider.select((state) => state),
+      (previous, next) => notifyListeners(),
+    );
+  }
+}
+
+final ProviderContainer authProviderContainer = ProviderContainer();
+
+String? authRouteRedirect(BuildContext context, GoRouterState state) {
+  final authState = authProviderContainer.read(authProvider);
+  final location = state.matchedLocation;
+  const publicRoutes = <String>{
+    AppRoutes.splash,
+    AppRoutes.onboarding,
+    AppRoutes.login,
+    AppRoutes.register,
+    AppRoutes.forgotPassword,
+    AppRoutes.emailVerification,
+  };
+  final isPublic = publicRoutes.contains(location);
+  final isVerified = authState.isAuthenticated;
+  final verificationPending =
+      authState.status == AuthStatus.emailVerificationPending;
+
+  if (authState.status == AuthStatus.initial ||
+      authState.status == AuthStatus.loading) {
+    return null;
+  }
+  if (verificationPending && location != AppRoutes.emailVerification) {
+    return AppRoutes.emailVerification;
+  }
+  if (!isVerified && !isPublic) {
+    return '${AppRoutes.login}?from=${Uri.encodeComponent(state.uri.toString())}';
+  }
+  if (isVerified && (location == AppRoutes.login ||
+      location == AppRoutes.register ||
+      location == AppRoutes.onboarding ||
+      location == AppRoutes.emailVerification)) {
+    final from = state.uri.queryParameters['from'];
+    return from != null && from.startsWith('/')
+        ? from
+        : AppRoutes.home;
+  }
+  return null;
 }
 
 final GoRouter appRouter = GoRouter(
   debugLogDiagnostics: false,
+  refreshListenable: AuthRouterRefreshNotifier(),
+  redirect: authRouteRedirect,
   errorBuilder: (context, state) => HubErrorPage(
     error: state.error ?? Exception('Unknown route: ${state.uri.path}'),
   ),
