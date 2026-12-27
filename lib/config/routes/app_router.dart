@@ -13,20 +13,21 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/business/presentation/pages/business_detail_page.dart';
 import '../../features/business/presentation/pages/business_dashboard_route_page.dart';
-import '../../features/business/presentation/pages/business_page.dart';
 import '../../features/business/presentation/pages/business_profile_page.dart';
 import '../../features/business/presentation/pages/business_registration_page.dart';
-import '../../features/community/presentation/pages/community_page.dart';
 import '../../features/community/presentation/pages/create_post_page.dart';
 import '../../features/community/presentation/pages/my_posts_page.dart';
 import '../../features/community/presentation/pages/create_story_page.dart';
 import '../../features/favorites/presentation/pages/favorites_page.dart';
 import '../../features/chat/presentation/pages/chat_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/search/presentation/pages/search_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
+import '../../features/product/presentation/pages/product_details_page.dart';
+
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -53,6 +54,7 @@ class AppRoutes {
   static const String emailVerification = '/email-verification';
   static const String home = '/home';
   static const String businessRegistration = '/business/register';
+  static const String search = '/search';
   static const String businesses = '/businesses';
   static const String community = '/community';
   static const String createPost = '/community/create-post';
@@ -168,6 +170,28 @@ String? authRouteRedirect(BuildContext context, GoRouterState state) {
   );
 }
 
+class HubNoticePage extends StatelessWidget {
+  const HubNoticePage({
+    super.key,
+    required this.title,
+    required this.message,
+  });
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(message, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+}
+
 final GoRouter appRouter = GoRouter(
   debugLogDiagnostics: false,
   refreshListenable: AuthRouterRefreshNotifier(),
@@ -216,6 +240,19 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.emailVerification,
       name: 'emailVerification',
       builder: (context, state) => const EmailVerificationPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.search,
+      name: 'search',
+      builder: (context, state) {
+        final extra = state.extra;
+        final query = extra is Map ? extra['query']?.toString() : null;
+        final entityType = extra is Map ? extra['entityType']?.toString() : null;
+        return SearchPage(
+          initialQuery: query ?? state.uri.queryParameters['q'] ?? '',
+          initialCategory: entityType ?? state.uri.queryParameters['type'],
+        );
+      },
     ),
     GoRoute(
       path: AppRoutes.home,
@@ -276,6 +313,21 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.saved,
       name: 'saved',
       builder: (context, state) => const FavoritesPage(),
+    ),
+    GoRoute(
+      path: '/product/:id',
+      name: 'productDetails',
+      builder: (context, state) => ProductDetailsPage(
+        productId: state.pathParameters['id']!,
+      ),
+    ),
+    GoRoute(
+      path: '/service-discovery-unavailable',
+      name: 'serviceDiscoveryUnavailable',
+      builder: (context, state) => const HubNoticePage(
+        title: 'Service details unavailable',
+        message: 'Public service detail pages are not implemented in this app yet. This discovery result cannot open the owner-only service manager.',
+      ),
     ),
     GoRoute(
       path: AppRoutes.products,
