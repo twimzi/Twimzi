@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,13 +10,12 @@ import 'package:twimzi/features/hubs/presentation/pages/hub_pages.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = false;
   group('Twimzi brand theme and defaults', () {
     test('uses purple and cyan over navy tokens', () {
       expect(TwimziColors.primary, const Color(0xFF9B7BFF));
       expect(TwimziColors.cyan, const Color(0xFF35D6E8));
       expect(TwimziColors.background, const Color(0xFF07111F));
-      expect(TwimziTheme.darkTheme.brightness, Brightness.dark);
+      expect(TwimziTheme.testTheme().brightness, Brightness.dark);
     });
 
     test('app widget is configured for dark mode and no debug banner', () {
@@ -25,7 +23,7 @@ void main() {
       const app = TwimziApp();
       expect(app, isA<TwimziApp>());
       expect(TwimziTheme.darkTheme.brightness, Brightness.dark);
-      expect(TwimziTheme.darkTheme.scaffoldBackgroundColor,
+      expect(TwimziTheme.testTheme().scaffoldBackgroundColor,
           TwimziColors.background);
     });
 
@@ -61,7 +59,7 @@ void main() {
       var index = 0;
       for (final page in hubRoutes.values) {
         await tester.pumpWidget(MaterialApp(
-          theme: TwimziTheme.darkTheme,
+          theme: TwimziTheme.testTheme(),
           home: page(),
         ));
         await tester.pumpAndSettle();

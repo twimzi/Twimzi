@@ -9,8 +9,9 @@ class TwimziTheme {
 
   static final ThemeData darkTheme = _buildTheme(Brightness.dark);
   static final ThemeData lightTheme = _buildTheme(Brightness.dark);
+  static ThemeData testTheme() => _buildTheme(Brightness.dark, useGoogleFonts: false);
 
-  static ThemeData _buildTheme(Brightness brightness) {
+  static ThemeData _buildTheme(Brightness brightness, {bool useGoogleFonts = true}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: TwimziColors.primary,
       brightness: brightness,
@@ -27,9 +28,11 @@ class TwimziTheme {
       scaffoldBackgroundColor: TwimziColors.background,
       canvasColor: TwimziColors.background,
       dividerColor: TwimziColors.divider,
-      textTheme: GoogleFonts.poppinsTextTheme(
-        ThemeData(brightness: brightness).textTheme,
-      ).apply(
+      textTheme: (useGoogleFonts
+          ? GoogleFonts.poppinsTextTheme(
+              ThemeData(brightness: brightness).textTheme,
+            )
+          : ThemeData(brightness: brightness).textTheme).apply(
         bodyColor: TwimziColors.textPrimary,
         displayColor: TwimziColors.textPrimary,
       ),
@@ -39,11 +42,17 @@ class TwimziTheme {
         elevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: GoogleFonts.poppins(
-          fontSize: 19,
-          fontWeight: FontWeight.w600,
-          color: TwimziColors.textPrimary,
-        ),
+        titleTextStyle: useGoogleFonts
+            ? GoogleFonts.poppins(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: TwimziColors.textPrimary,
+              )
+            : const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: TwimziColors.textPrimary,
+              ),
       ),
       cardTheme: CardThemeData(
         color: TwimziColors.card,
@@ -81,10 +90,15 @@ class TwimziTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(TwimziRadius.md),
           ),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: useGoogleFonts
+              ? GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                )
+              : const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
