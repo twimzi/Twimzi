@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:twimzi/config/routes/app_router.dart';
 import 'package:twimzi/core/theme/app_theme.dart';
 import 'package:twimzi/features/search/domain/entities/search_result.dart';
 import 'package:twimzi/features/search/presentation/discovery_policy.dart';
@@ -128,7 +127,7 @@ void main() {
             builder: (_, __) => Scaffold(
               body: DiscoveryResultCard(
                 result: makeResult(),
-                onTap: () => routerGo('/business/business-1'),
+                onTap: () => GoRouter.of(_).go('/business/business-1'),
               ),
             ),
           ),
@@ -210,6 +209,3 @@ void main() {
   });
 }
 
-void routerGo(String path) {
-  appRouter.go(path);
-}

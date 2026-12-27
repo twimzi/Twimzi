@@ -28,7 +28,7 @@ import '../../features/offers/presentation/pages/offers_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/product/presentation/pages/product_list_page.dart';
 import '../../features/product/presentation/pages/product_details_page.dart';
-import '../../features/search/presentation/pages/search_page.dart';\nimport '../../features/product/presentation/pages/product_details_page.dart';\nimport '../../features/search/presentation/pages/search_page.dart';
+import '../../features/search/presentation/pages/search_page.dart';\n
 import '../../features/product/presentation/pages/products_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -55,7 +55,7 @@ class AppRoutes {
   static const String emailVerification = '/email-verification';
   static const String home = '/home';
   static const String businessRegistration = '/business/register';
-  static const String search = '/search';\n  static const String search = '/search';
+  static const String search = '/search';
   static const String businesses = '/businesses';
   static const String community = '/community';
   static const String createPost = '/community/create-post';
