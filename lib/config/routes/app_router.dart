@@ -61,11 +61,6 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String helpSupport = '/help-support';
   static const String changePassword = '/change-password';
-  static const String explore = '/explore';
-  static const String b2b = '/b2b';
-  static const String blogNews = '/blog-news';
-  static const String about = '/about';
-  static const String legal = '/legal';
 }
 
 final GoRouter appRouter = GoRouter(

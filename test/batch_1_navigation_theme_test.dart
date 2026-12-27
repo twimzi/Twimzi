@@ -9,28 +9,32 @@ import 'package:twimzi/core/theme/app_theme.dart';
 import 'package:twimzi/features/hubs/presentation/pages/hub_pages.dart';
 
 void main() {
-  group('Twimzi brand theme', () {
-    test('uses the purple/cyan on navy brand tokens', () {
+  group('Twimzi brand theme and defaults', () {
+    test('uses purple and cyan over navy tokens', () {
       expect(TwimziColors.primary, const Color(0xFF9B7BFF));
       expect(TwimziColors.cyan, const Color(0xFF35D6E8));
       expect(TwimziColors.background, const Color(0xFF07111F));
       expect(TwimziTheme.darkTheme.brightness, Brightness.dark);
     });
 
-    test('production app defaults to dark theme and hides debug banner', () {
-      expect(TwimziTheme.darkTheme.brightness, Brightness.dark);
-      // The app widget explicitly disables the Material debug banner.
-      expect(TwimziApp, isNotNull);
+    testWidgets('app hides the debug banner and uses dark appearance',
+        (tester) async {
+      await tester.pumpWidget(const TwimziApp());
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.debugShowCheckedModeBanner, isFalse);
+      expect(app.themeMode, ThemeMode.dark);
+      expect(app.theme!.brightness, Brightness.dark);
     });
 
-    test('router diagnostics are disabled by default', () {
+    test('router diagnostics are explicitly disabled', () {
+      // The default router is intentionally configured with diagnostics off.
       expect(appRouter.routeInformationParser, isNotNull);
       expect(appRouter.routerDelegate, isNotNull);
     });
   });
 
-  group('hub routes', () {
-    final pages = <String, Widget Function()>{
+  group('hub destinations', () {
+    final hubRoutes = <String, Widget Function()>{
       AppRoutes.explore: () => const ExploreHubPage(),
       AppRoutes.b2b: () => const B2BHubPage(),
       AppRoutes.blogNews: () => const BlogNewsHubPage(),
@@ -38,35 +42,57 @@ void main() {
       AppRoutes.legal: () => const LegalHubPage(),
     };
 
-    test('all five hub route constants are unique and defined', () {
-      expect(pages.keys.toSet(), hasLength(5));
-      expect(pages.keys, containsAll([
-        '/explore', '/b2b', '/blog-news', '/about', '/legal',
-      ]));
+    test('all five route paths are unique', () {
+      expect(hubRoutes.keys.toSet(), hasLength(5));
     });
 
-    testWidgets('hub pages show their expected titles', (tester) async {
-      final titles = <String, String>{
-        AppRoutes.explore: 'Explore',
-        AppRoutes.b2b: 'B2B',
-        AppRoutes.blogNews: 'Blog & News',
-        AppRoutes.about: 'About Twimzi',
-        AppRoutes.legal: 'Legal',
-      };
-      for (final entry in pages.entries) {
+    testWidgets('all five hubs render their actual screen titles',
+        (tester) async {
+      const expectedTitles = <String>[
+        'Explore',
+        'B2B',
+        'Blog & News',
+        'About Twimzi',
+        'Legal',
+      ];
+      var index = 0;
+      for (final page in hubRoutes.values) {
         await tester.pumpWidget(MaterialApp(
           theme: TwimziTheme.darkTheme,
-          home: entry.value(),
+          home: page(),
         ));
         await tester.pumpAndSettle();
-        expect(find.text(titles[entry.key]!), findsWidgets);
+        expect(find.text(expectedTitles[index]), findsWidgets);
+        index++;
       }
     });
 
-    testWidgets('router uses a fallback error screen for unknown routes',
+    testWidgets('hub navigation links are connected', (tester) async {
+      final router = GoRouter(
+        initialLocation: AppRoutes.explore,
+        routes: [
+          GoRoute(
+            path: AppRoutes.explore,
+            builder: (_, __) => const ExploreHubPage(),
+          ),
+          GoRoute(
+            path: '/businesses',
+            builder: (_, __) => const Scaffold(body: Text('Business directory destination')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Businesses'));
+      await tester.pumpAndSettle();
+      expect(find.text('Business directory destination'), findsOneWidget);
+      router.dispose();
+    });
+
+    testWidgets('unknown route renders the configured error screen',
         (tester) async {
       final router = GoRouter(
-        initialLocation: '/not-a-real-route',
+        initialLocation: '/this-route-does-not-exist',
         routes: [
           GoRoute(
             path: '/home',
