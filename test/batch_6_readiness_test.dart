@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twimzi/config/routes/app_router.dart';
+import 'package:twimzi/features/auth/domain/auth_state.dart';
 import 'package:twimzi/core/constants/app_strings.dart';
 import 'package:twimzi/core/constants/legal_documents.dart';
 import 'package:twimzi/core/constants/notification_plan.dart';
